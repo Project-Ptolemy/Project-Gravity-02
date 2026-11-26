@@ -1,5 +1,10 @@
 # Changelog
 
+## November 26, 2026 - Motion tracking and whole-vehicle collection
+
+- Use each held part's actual update interval for smoothing, angular damping, positional error integration, and target velocity. Bound closing speed between scheduled updates and track jumps at the character's actual height.
+- Support server-registered, unanchored vehicle models as single formation slots on desktop and mobile. Scale lift by rigid assembly mass and release the whole model when a seat becomes occupied or its topology changes.
+
 ## October 25, 2026 - Custom imports and physics reliability
 
 - Completely remove the legacy `ai/` implementation, `ai_chat.lua`, its obsolete tests and tooling references.

@@ -16,6 +16,29 @@ Project Gravity is a Roblox script that grabs unanchored parts and moves them ar
 - Add custom shapes in game: paste Lua or open a local file, review it, and use it immediately
 - The UI's **X** fully unloads the session, including the core, constraints and keybinds
 
+### Motion and whole-vehicle pickup
+
+On desktop and mobile, smoothing and angular damping use the elapsed time since
+each part's last update. Positional attraction limits closing speed for the time
+a command will be held. This helps high pull strengths settle on the target at
+low frame rates. Predictive tracking leads horizontal movement and follows the
+character's actual jump height.
+
+To enable whole-vehicle pickup in your Roblox experience, install
+[VehicleGravity.server.lua](studio/VehicleGravity.server.lua) as a **Script** in
+**ServerScriptService**. Add each pickup as a direct **Model** in the
+`Workspace.GravityVehicles` folder and set its **PrimaryPart** to the chassis.
+The server creates the folder on startup if needed. Every vehicle part must be
+unanchored, with its physical connections contained in the model and seats empty.
+
+Start Gravity normally. A nearby vehicle counts as one formation slot alongside
+loose debris. The server applies lift at each rigid assembly's center of mass,
+so welded panels share chassis lift and articulated wheels retain their joints.
+Vehicle collisions, mass, and rotational freedom stay as the place authored them.
+The server grants pickup within 160 studs, releases beyond 240, and limits
+vehicle translation to 160 studs/s. Disable lets the vehicle fall. Stop or
+Unload removes the forces and preserves its momentum.
+
 ### Thirty vast formations
 
 Thirty additional shapes focus on enormous structures and fields: **Constellation
@@ -239,6 +262,7 @@ to run the suites, including modules using `continue` and Unicode filenames:
 python tools/test_luau.py --luau PATH_TO_LUAU tests/plugin_actions.lua
 python tools/test_luau.py --luau PATH_TO_LUAU tests/black_hole_motion.lua
 python tools/test_luau.py --luau PATH_TO_LUAU tests/physics_controls.lua
+python tools/test_luau.py --luau PATH_TO_LUAU tests/vehicle_collection.lua
 python tools/test_luau.py --luau PATH_TO_LUAU tests/storm_mothership_motion.lua
 python tools/test_luau.py --luau PATH_TO_LUAU tests/mobile_controls.lua
 python tools/test_luau.py --luau PATH_TO_LUAU tests/session_lifecycle.lua

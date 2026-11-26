@@ -11,17 +11,72 @@ function M.finite_vector(value)
 		and math.abs(value.X) < math.huge and math.abs(value.Y) < math.huge and math.abs(value.Z) < math.huge
 end
 
--- Normalize before taking a length: squaring a large, finite Vector3 can
--- overflow its float components and turn a speed clamp into a NaN.
+-- Vector3 arithmetic rounds to float. Do the subtraction, squared length
+-- and division as Lua numbers (doubles) before constructing the result.
+local function bounded_rate(x, y, z, seconds, limit)
+	local distance = math.sqrt(x*x + y*y + z*z)
+	local scale = distance > limit * seconds and limit / distance or 1 / seconds
+	return Vector3.new(x * scale, y * scale, z * scale)
+end
+
+function M.speed_limit(limit, fallback)
+	if type(limit) ~= "number" or limit ~= limit or limit < 0 or limit == math.huge then return fallback or 3300 end
+	return limit
+end
+
 function M.clamp_velocity(value, limit)
 	if not M.finite_vector(value) then return nil end
-	if type(limit) ~= "number" or limit ~= limit or limit < 0 or limit == math.huge then limit = 3300 end
-	local largest = math.max(math.abs(value.X), math.abs(value.Y), math.abs(value.Z))
-	if largest == 0 then return value end
-	local scaled = value / largest
-	local length = scaled.Magnitude
-	if largest > limit / length then return scaled * (limit / length) end
-	return value
+	limit = M.speed_limit(limit)
+	local x, y, z = value.X, value.Y, value.Z
+	if x*x + y*y + z*z <= limit*limit then return value end
+	return bounded_rate(x, y, z, 1, limit)
+end
+
+function M.target_velocity(previous, target, seconds, limit)
+	return bounded_rate(target.X - previous.X, target.Y - previous.Y, target.Z - previous.Z, seconds, limit)
+end
+
+function M.tracking_velocity(position, target, feedforward, seconds, response, limit)
+	local drift = (1 - response) * seconds
+	return bounded_rate(
+		(target.X - position.X) * response + feedforward.X * drift,
+		(target.Y - position.Y) * response + feedforward.Y * drift,
+		(target.Z - position.Z) * response + feedforward.Z * drift,
+		seconds, limit
+	)
+end
+
+-- A position command persists until this slot's next update. Limit its
+-- closing speed along the remaining displacement while preserving motion
+-- across the path and the target's own velocity.
+function M.limit_approach(velocity, targetVelocity, position, target, seconds)
+	local x, y, z = target.X - position.X, target.Y - position.Y, target.Z - position.Z
+	local squared = x*x + y*y + z*z
+	local closing = x*(velocity.X - targetVelocity.X) + y*(velocity.Y - targetVelocity.Y) + z*(velocity.Z - targetVelocity.Z)
+	if squared == 0 or closing * seconds <= squared then return velocity end
+	local excess = closing / squared - 1 / seconds
+	return Vector3.new(velocity.X - x*excess, velocity.Y - y*excess, velocity.Z - z*excess)
+end
+
+-- Convert a fraction applied once at 60 Hz to the fraction applied over
+-- this sample's elapsed time. Successive updates compose under subdivision.
+function M.response(fraction, seconds)
+	return 1 - (1 - fraction) ^ (60 * seconds)
+end
+
+-- Exponentially weighted position error with a one-second time constant.
+-- The integral has a finite equilibrium for a blocked part and decays when
+-- the error clears. A velocity-only field has no positional error to store.
+function M.integrate_error(previous, errorVector, seconds)
+	local retained = math.exp(-seconds)
+	return M.clamp_velocity((previous or Vector3.zero) * retained + errorVector * (1 - retained), 100) or Vector3.zero
+end
+
+function M.predict_position(position, velocity, milliseconds)
+	if not M.finite_vector(velocity) then return position end
+	if type(milliseconds) ~= "number" or milliseconds ~= milliseconds or math.abs(milliseconds) == math.huge then milliseconds = 150 end
+	local horizontal = M.clamp_velocity(Vector3.new(velocity.X, 0, velocity.Z), 250)
+	return position + horizontal * (math.clamp(milliseconds, 0, 500) / 1000)
 end
 
 -- A callback can fail only for a particular part or return invalid arithmetic.

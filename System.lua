@@ -304,7 +304,7 @@ return function(context)
 	end
 	x7.rule_reject = rule_reject
 
-	function x7.e(p)
+	function x7.e(p, vehicle)
 		if not p:IsA("BasePart") then
 			return true
 		end
@@ -331,6 +331,9 @@ return function(context)
 		local chars = characters()
 		local target = parent
 		while target and target ~= v4 and target ~= game do
+			if x6.vehicle_folder and target.Parent == x6.vehicle_folder and target:IsA("Model") and target ~= vehicle then
+				return true
+			end
 			-- ordered cheapest-to-dearest: Lua table read, then a bare IsA, then
 			-- the child searches. The ordering alone skips most of the old work.
 			if chars[target] then
@@ -339,7 +342,7 @@ return function(context)
 			if target:IsA("Accessory") or target:IsA("Tool") then
 				return true
 			end
-			if target:IsA("Model") and (target:FindFirstChildOfClass("Humanoid") or target:FindFirstChildOfClass("AnimationController")) then
+			if target:IsA("Model") and (target:FindFirstChildOfClass("Humanoid") or (not vehicle and target:FindFirstChildOfClass("AnimationController"))) then
 				return true
 			end
 			target = target.Parent
@@ -354,21 +357,6 @@ return function(context)
 			return nil
 		end
 		return char:FindFirstChild("HumanoidRootPart") or char:FindFirstChildWhichIsA("BasePart")
-	end
-
-	local function get_predicted_pos(root, factor)
-		local pos = root.Position
-		local vel = root.AssemblyLinearVelocity
-		-- squared compare first: Magnitude's sqrt is only worth paying when the
-		-- velocity actually needs clamping. .Unit would then sqrt the same number
-		-- a second time, so scale by the root we already have instead.
-		local vel_sq = vel:Dot(vel)
-		if vel_sq > 62500 then
-			vel = vel * (250 / math.sqrt(vel_sq))
-		end
-		local y_vel = math.clamp(vel.Y, -50, 15)
-		vel = Vector3.new(vel.X, y_vel, vel.Z)
-		return pos + (vel * (factor / 1000))
 	end
 
 	local no_damp = { ["Slingshot"] = true, ["Point Impact"] = true, ["Light Light no Mi"] = true }
@@ -637,9 +625,9 @@ return function(context)
 					local root = tgt and root_of(tgt.Character)
 					if root then
 						local pos = root.Position
-						if void_off or (pos.Y > fallen_height) then
+						if ShapePhysics.finite_vector(pos) and (void_off or pos.Y > fallen_height) then
 							if predictive then
-								pos = get_predicted_pos(root, pfactor)
+								pos = ShapePhysics.predict_position(pos, root.AssemblyLinearVelocity, pfactor)
 							end
 							valid_targets = valid_targets + 1
 							target_positions[valid_targets] = pos
@@ -698,7 +686,6 @@ return function(context)
 			local max_speed = x1.MaxSpeed
 			local vert_stiff = x1.VerticalStiffness or 1
 			local vert_mult = vert_stiff ~= 1 and Vector3.new(1, vert_stiff, 1) or nil
-			local dt_mult = real_dt * 60 * dt
 
 			local smoothing = (shape_name == "Point Impact" and 1) or x1.k8
 			if type(smoothing) ~= "number" or smoothing ~= smoothing or math.abs(smoothing) == math.huge then smoothing = 0.8 end
@@ -706,17 +693,13 @@ return function(context)
 			if x1.DramaMode and shape_name == "Point Impact" then
 				smoothing = 1
 			end
-			local sm_alpha = smoothing >= 1 and 1 or (1 - math.exp(-dt_mult * -math.log(math.max(0.001, 1 - smoothing))))
+			local sm_alpha = ShapePhysics.response(smoothing, real_dt)
 			-- force_smooth already folds in max_fid (line 226).
 			if force_smooth then
 				sm_alpha = 1
 			end
 
-			local ang_damp_mult = 1
-			if x1.AngularDamping and x1.AngularDamping > 0 then
-				local damp_rate = -60 * math.log(math.max(0.001, 1 - math.clamp(x1.AngularDamping, 0, 0.99)))
-				ang_damp_mult = math.exp(-damp_rate * real_dt * dt)
-			end
+			local angular_damping = math.clamp(x1.AngularDamping or 0, 0, 1)
 
 			local trans_ease = 1
 			local in_transition = false
@@ -762,13 +745,12 @@ return function(context)
 			local is_light_shape = shape_name == "Light Light no Mi"
 			local is_cursed_red = shape_name == "Cursed Technique Red"
 			local always_process = (is_drop_shape or is_self_bounded_shape or max_fid or (cur_shape_mod and cur_shape_mod.AlwaysProcess)) and true or false
-			local base_limit = max_speed or 3300
-			if type(base_limit) ~= "number" or base_limit ~= base_limit or base_limit < 0 or base_limit == math.huge then base_limit = 3300 end
+			local base_limit = ShapePhysics.speed_limit(max_speed)
 			if is_light_shape then base_limit = math.min(base_limit, 1000) end
 			local check_no3 = (not is_drop_shape) and (not aggressive_claim) and ghp ~= nil
 			local default_damping = not cur_no_damp and math.clamp(damping, 0, 5) or 0
 			local damping_scale = 1 / (1 + default_damping)
-			local tracking_response = 1 - (1 - damping_scale) ^ (real_dt * 60)
+			local tracking_response = ShapePhysics.response(damping_scale, real_dt)
 			local integral_on = ki > 0
 
 			-- The sweep reached both of these through x6 on every single
@@ -830,7 +812,7 @@ return function(context)
 				if d.pc_mode == nil and i % et ~= update_bucket and not frame_tracking then
 					continue
 				end
-				if check_no3 then
+				if check_no3 and not d.vehicle_model then
 					if d.no3_val == nil or ft - (d.no3_tick or 0) > no3_interval then
 						d.no3_tick = ft
 						local success, no3_val = pcall(ghp, p, 'NetworkOwnerV3')
@@ -857,6 +839,7 @@ return function(context)
 					-- means a part that does drift back in starts from a standstill rather
 					-- than resuming the velocity that threw it out.
 					if not d.parked and d.lv then
+						ShapePhysics.clear_tracking(d)
 						d.parked = true
 						d.vl = ZERO_VECTOR
 						d.lv.VectorVelocity = ZERO_VECTOR
@@ -1017,14 +1000,15 @@ return function(context)
 					if vert_mult then
 						target_pos_delta = target_pos_delta * vert_mult
 					end
-					if integral_on and d.integral and not frame_tracking then
-						local ig = d.integral + (target_pos_delta * dt_mult)
-						local ig_sq = ig:Dot(ig)
-						if ig_sq > 10000 then
-							ig = ig * (100 / math.sqrt(ig_sq))
-						end
-						d.integral = ig
-						target_pos_delta = target_pos_delta + (ig * ki)
+					-- A bucket can skip several uneven frames. Feedback measures the
+					-- time since this part's last command, independently of population.
+					local sample_dt = d.sys_last_t and ft - d.sys_last_t or real_dt
+					if sample_dt <= 0 then sample_dt = real_dt end
+					if integral_on and pure_target_pos and not frame_tracking then
+						d.integral = ShapePhysics.integrate_error(d.integral, pure_target_pos - p_pos, sample_dt)
+						target_pos_delta += d.integral * ki
+					else
+						d.integral = ZERO_VECTOR
 					end
 					local tv = target_pos_delta
 					local liftoff_limit = nil
@@ -1036,7 +1020,7 @@ return function(context)
 							local g_bias = Vector3.new(0, -workspace_gravity, 0) * (1 - p_factor)
 							local kick = Vector3.new(0, 60, 0) * math.clamp(1 - (age / 0.8), 0, 1)
 							tv = tv + g_bias + kick
-							liftoff_limit = 8 + ((max_speed or 3300) - 8) * (p_factor ^ 4)
+							liftoff_limit = 8 + (base_limit - 8) * (p_factor ^ 4)
 						end
 					end
 					
@@ -1050,44 +1034,21 @@ return function(context)
 						end
 					end
 
+					local limit = ShapePhysics.speed_limit(d.pc_phys and d.pc_phys.MaxSpeed, base_limit)
+					if liftoff_limit then limit = math.min(limit, liftoff_limit) end
 					local target_velocity = ZERO_VECTOR
-					if pure_target_pos then
-						if d.last_target_pos and d.sys_last_t then
-							local actual_dt = ft - d.sys_last_t
-							if actual_dt > 0.001 then
-								-- This differentiates a target that shapes only restamp once per
-								-- bucket cycle, so it means something only while the target moves
-								-- continuously. A control change that re-seats parts onto
-								-- different targets teleports it instead: Hover Text's message box
-								-- reshuffles the whole part-id -> pixel map, so every part's
-								-- target jumps most of the banner width in one step, and dividing
-								-- that by a ~0.066s cycle injects thousands of studs/s. Parts
-								-- thrown past k1 then fail the distance test above and are parked
-								-- out of range, so the banner never recovers. Capping the term at
-								-- the part's own speed limit keeps the smoothing for real motion
-								-- and turns a re-seat into a fast glide instead of a fling.
-								local step = frame_tracking and math.max(real_dt, 1 / 240) or actual_dt
-								local tvel = (pure_target_pos - d.last_target_pos) / step
-								local tvel_sq = tvel:Dot(tvel)
-								if tvel_sq > base_limit * base_limit then
-									tvel = tvel * (base_limit / math.sqrt(tvel_sq))
-								end
-								target_velocity = tvel
-							end
-						end
-						d.last_target_pos = pure_target_pos
-						d.sys_last_t = ft
-					else
-						d.last_target_pos = nil
-						d.sys_last_t = nil
+					if pure_target_pos and d.last_target_pos and d.sys_last_t then
+						target_velocity = ShapePhysics.target_velocity(d.last_target_pos, pure_target_pos, sample_dt, limit)
 					end
+					d.last_target_pos = pure_target_pos
+					d.sys_last_t = ft
 					
 					local cur_damping_scale, cur_tracking_response = damping_scale, tracking_response
 					local pc_damping = d.pc_phys and d.pc_phys.Damping
 					if pc_damping ~= nil then
 						cur_damping_scale = 1 / (1 + math.clamp(pc_damping, 0, 5))
 						if frame_tracking then
-							cur_tracking_response = 1 - (1 - cur_damping_scale) ^ (real_dt * 60)
+							cur_tracking_response = ShapePhysics.response(cur_damping_scale, real_dt)
 						end
 					end
 					-- Solve drag implicitly: subtracting last frame's measured velocity
@@ -1095,10 +1056,6 @@ return function(context)
 					-- Dampen positional correction, retaining the target's own motion.
 					tv = tv * cur_damping_scale + target_velocity
 
-					-- Mirrors the global sm_alpha derivation above, including its
-					-- `>= 1 means snap` case: without that branch a per-part
-					-- smoothing of 1 fell into math.log(math.max(0.001, 0)) and
-					-- produced a finite alpha instead of following the target exactly.
 					local cur_sm = sm_alpha
 					local pc_sm = d.pc_phys and d.pc_phys.k8
 					if type(pc_sm) ~= "number" or pc_sm ~= pc_sm or math.abs(pc_sm) == math.huge then pc_sm = nil end
@@ -1107,16 +1064,17 @@ return function(context)
 						if pc_sm >= 1 or force_smooth then
 							cur_sm = 1
 						else
-							cur_sm = 1 - math.exp(-dt_mult * -math.log(math.max(0.001, 1 - pc_sm)))
+							cur_sm = ShapePhysics.response(pc_sm, sample_dt)
 						end
+					elseif not force_smooth and math.abs(sample_dt - real_dt) > 1e-6 then
+						cur_sm = ShapePhysics.response(smoothing, sample_dt)
 					end
 					local vl = d.vl and d.vl:Lerp(tv, cur_sm) or tv
 					if frame_tracking and pure_target_pos then
 						-- Follow the orbit's movement exactly while damping only recovery
 						-- from displacement. Exponential response keeps that recovery
 						-- consistent across frame rates without flattening the sphere.
-						local correction = (pure_target_pos - p_pos) / math.max(real_dt, 1 / 240) - target_velocity
-						vl = target_velocity + correction * cur_tracking_response
+						vl = ShapePhysics.tracking_velocity(p_pos, pure_target_pos, target_velocity, real_dt, cur_tracking_response, limit)
 						d.integral, d.trans_vl = ZERO_VECTOR, nil
 					elseif in_transition and d.trans_vl then
 						if trans_ease < 1 then
@@ -1126,6 +1084,10 @@ return function(context)
 						end
 					end
 
+					if pure_target_pos and not frame_tracking then
+						local hold_dt = real_dt * (pc and 1 or et)
+						vl = ShapePhysics.limit_approach(vl, target_velocity, p_pos, pure_target_pos, hold_dt)
+					end
 					if part_is_point_impact then
 						local impact_delta = active_c - p_pos
 						local id_sq = impact_delta:Dot(impact_delta)
@@ -1141,8 +1103,6 @@ return function(context)
 
 					-- Apply the user's cap last, after exact-target tracking, impact and
 					-- water lift. Every held-part path must obey the same speed setting.
-					local limit = (d.pc_phys and d.pc_phys.MaxSpeed) or base_limit
-					if liftoff_limit then limit = math.min(limit, liftoff_limit) end
 					vl = ShapePhysics.clamp_velocity(vl, limit)
 					if not vl then
 						physics_error(shape_name, "Physics produced a nonfinite velocity")
@@ -1152,11 +1112,11 @@ return function(context)
 					d.vl = vl
 					d.lv.VectorVelocity = vl
 
-					if ang_damp_mult ~= 1 and not d.angular_velocity then
-						p.AssemblyAngularVelocity = p.AssemblyAngularVelocity * ang_damp_mult
+					if angular_damping > 0 and not d.angular_velocity then
+						p.AssemblyAngularVelocity *= (1 - angular_damping) ^ (60 * sample_dt)
 					end
 
-					if aggressive_claim and not part_is_point_impact and p.ReceiveAge > 0 then
+					if aggressive_claim and not d.vehicle_model and not part_is_point_impact and p.ReceiveAge > 0 then
 						local base_pos = aggressive_root and aggressive_root.Position or active_c
 						if not d.claim_offset then
 							d.claim_offset = Vector3.new(math.sin(d.id) * 20, 15 + (d.id % 15), math.cos(d.id) * 20)
@@ -1318,8 +1278,9 @@ return function(context)
 		end
 		if track then
 			local pos = track.Position
+			if not ShapePhysics.finite_vector(pos) then return end
 			if x1.PredictiveTracking then
-				pos = get_predicted_pos(track, x1.PredictionFactor or 150)
+				pos = ShapePhysics.predict_position(pos, track.AssemblyLinearVelocity, x1.PredictionFactor)
 			end
 			x6.b.Position = pos
 			x6.b.AssemblyLinearVelocity = ZERO_VECTOR
@@ -1437,6 +1398,7 @@ return function(context)
 			end
 			x6.a[p] = nil
 			drop_pc_selection(p)
+			if d.vehicle_model and x6.vehicle_slots then x6.vehicle_slots.drop(p, d.vehicle_model) end
 		end
 		local idx = active_index
 		if not idx or x6.active_array[idx] ~= p then
@@ -1688,14 +1650,41 @@ return function(context)
 		end
 
 		x6.run_connections = x6.run_connections or {}
+		local vehicleControl
+		local function attachVehicles()
+			local folder = v4:FindFirstChild("GravityVehicles")
+			local control = folder and folder:FindFirstChild("Control")
+			if not control or not control:IsA("RemoteEvent") or not folder:IsA("Folder")
+				or control:GetAttribute("GravityVehicleProtocol") ~= 1 or control == vehicleControl then return end
+			if x6.vehicle_slots then
+				x6.vehicle_slots.stop()
+				x6.vehicle_slots = nil
+			end
+			vehicleControl = control
+			x6.vehicle_folder = folder
+			-- A server controller can replicate after the first workspace sweep.
+			for i = #x6.active_array, 1, -1 do
+				local part = x6.active_array[i]
+				if part:IsDescendantOf(folder) and x7.e(part) then x4.f2(part, false, i) end
+			end
+			task.spawn(function()
+				local build = load_module("VehicleSlots.lua")
+				if x6.torn_down or x6.core_folder ~= f or vehicleControl ~= control or control.Parent ~= folder then return end
+				if build then x6.vehicle_slots = build(context, x4, x7, folder, control)
+				else x7.n("Vehicle physics", "Could not load vehicle controls. Restart to retry.", 4) end
+			end)
+		end
 		table.insert(
 			x6.run_connections,
 			v4.DescendantAdded:Connect(function(v)
 				if v:IsA("BasePart") then
 					table.insert(x6.claim_queue, v)
+				elseif v.Name == "Control" and v:IsA("RemoteEvent") then
+					attachVehicles()
 				end
 			end)
 		)
+		attachVehicles()
 		x6.o = true
 		x7.n("Sys", "Started", 3)
 		-- Refresh the panel if it is open; do not resurrect it if the user closed it.
@@ -1709,8 +1698,11 @@ return function(context)
 		table.insert(
 			x6.run_connections,
 			v3.Heartbeat:Connect(function(real_dt)
-				f3(real_dt)
 				f4(real_dt)
+				local vehicles = x6.vehicle_slots
+				if vehicles then vehicles.sample(real_dt) end
+				f3(real_dt)
+				if vehicles and vehicles == x6.vehicle_slots then vehicles.drive(real_dt) end
 				x4.ProcessQueue()
 			end)
 		)
@@ -1719,6 +1711,7 @@ return function(context)
 	-- Release every claimed part but leave the core where it is. The action dock
 	-- has always called this; it just never existed until now.
 	function x4.clean_physics()
+		if x6.vehicle_slots then x6.vehicle_slots.clear() end
 		-- The old loop took the array length three times per part (the while
 		-- test, the index, and the argument), and # is a binary search in Luau.
 		-- A plain descending index removes ~15k probes on a 5000 part release.
@@ -2295,6 +2288,8 @@ return function(context)
 
 	function x4.f5()
 		x6.o, x6.d = false, false
+		if x6.vehicle_slots then x6.vehicle_slots.stop() end
+		x6.vehicle_folder, x6.vehicle_slots = nil, nil
 		if x4.restore_environment then x4.restore_environment() end
 		if x6.mobile_reset then x6.mobile_reset() end
 		-- Before the core folder goes, so a shape-owned instance living inside it is

@@ -656,6 +656,8 @@ local function destroy()
 	-- writing into loaded_shapes after teardown, and anything it adds after the
 	-- cleanup sweep further down is never cleaned up at all.
 	x6.torn_down = true
+	if x6.vehicle_slots then x6.vehicle_slots.stop() end
+	x6.vehicle_folder, x6.vehicle_slots = nil, nil
 	if context.x8 and context.x8.unbind_all then pcall(context.x8.unbind_all) end
 	if context.x4 and context.x4.restore_environment then pcall(context.x4.restore_environment) end
 	if context.x5 and context.x5.restore_perf then pcall(context.x5.restore_perf) end
