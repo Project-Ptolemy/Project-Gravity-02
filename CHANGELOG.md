@@ -1,6 +1,6 @@
 # Changelog
 
-## Beta
+## December 27, 2026 - Panel cleanup, ownership easing and shared engine
 
 - Ease parts in over one second when their ownership is handed over, so large handovers no longer arrive at full speed.
 - Number only the driven parts of welded assemblies, so they leave no gaps in a formation. Pieces that break off join at the end of the order.
