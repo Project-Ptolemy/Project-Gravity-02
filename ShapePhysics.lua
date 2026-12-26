@@ -11,6 +11,13 @@ function M.finite_vector(value)
 		and math.abs(value.X) < math.huge and math.abs(value.Y) < math.huge and math.abs(value.Z) < math.huge
 end
 
+-- Coordinates past this are a corrupted or flung-away assembly. Multiplying one
+-- by a pull gain can overflow Vector3 and make a healthy shape look broken.
+function M.valid_position(value)
+	return M.finite_vector(value)
+		and math.abs(value.X) < 1e7 and math.abs(value.Y) < 1e7 and math.abs(value.Z) < 1e7
+end
+
 -- Vector3 arithmetic rounds to float. Do the subtraction, squared length
 -- and division as Lua numbers (doubles) before constructing the result.
 local function bounded_rate(x, y, z, seconds, limit)
@@ -124,6 +131,26 @@ function M.park(d)
 	if d.av then d.av.AngularVelocity = Vector3.zero end
 end
 
+-- Switch the actuators off while another client simulates the part, or while the
+-- root of its welded assembly is already driven. A stale command must not be left
+-- armed: it would fire the moment ownership arrives or the weld breaks.
+function M.suspend(d)
+	if d.suspended then return end
+	M.park(d)
+	d.suspended = true
+	if d.lv then d.lv.Enabled = false end
+	if d.av then d.av.Enabled = false end
+end
+
+function M.resume(d)
+	if not d.suspended then return end
+	d.suspended = nil
+	clear_tracking(d)
+	if d.free_active then return end
+	if d.lv then d.lv.Enabled = true end
+	if d.av then d.av.Enabled = true end
+end
+
 function M.apply(p, d, x1)
 	local free = d.free_physics == true
 	local resumed = false
@@ -143,12 +170,12 @@ function M.apply(p, d, x1)
 		if d.lv then
 			d.lv.VectorVelocity = Vector3.zero
 			d.lv.MaxForce = x1.Disabled and 0 or x1.k4
-			d.lv.Enabled = true
+			d.lv.Enabled = not d.suspended
 		end
 		if d.av then
 			d.av.AngularVelocity = Vector3.zero
 			d.av.MaxTorque = x1.Disabled and 0 or math.huge
-			d.av.Enabled = true
+			d.av.Enabled = not d.suspended
 		end
 		clear_tracking(d)
 	end

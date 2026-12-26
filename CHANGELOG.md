@@ -1,5 +1,13 @@
 # Changelog
 
+## December 27, 2026 - Part collection and ownership handling
+
+- Keep watching parts that were anchored, outside the claim radius or over the part ceiling, and claim them once that changes. Previously each part was tested only once, so maps that unanchor their buildings later were missed.
+- Switch a part's actuators off while another client simulates it, so an old command no longer fires when ownership arrives.
+- Drive welded assemblies through their root part instead of pulling every welded piece toward a different slot.
+- Release parts with corrupted positions and recover from an invalid core position instead of reporting a shape error. Keep Killer's animation phase finite.
+- Refresh the local simulation radius every frame.
+
 ## November 26, 2026 - Motion tracking and whole-vehicle collection
 
 - Use each held part's actual update interval for smoothing, angular damping, positional error integration, and target velocity. Bound closing speed between scheduled updates and track jumps at the character's actual height.

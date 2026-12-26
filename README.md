@@ -271,6 +271,7 @@ python tools/test_luau.py --luau PATH_TO_LUAU tests/custom_shapes.lua
 python tools/test_luau.py --luau PATH_TO_LUAU tests/custom_shape_editor.lua
 python tools/test_luau.py --luau PATH_TO_LUAU tests/loader_shapes.lua
 python tools/test_luau.py --luau PATH_TO_LUAU tests/physics_robustness.lua
+python tools/test_luau.py --luau PATH_TO_LUAU tests/part_collection.lua
 python tools/test_luau.py --luau PATH_TO_LUAU tests/insane_shapes_smoke.lua
 python tools/test_luau.py --luau PATH_TO_LUAU tests/math_curves_smoke.lua
 python tools/test_luau.py --luau PATH_TO_LUAU tests/formation_smoke.lua

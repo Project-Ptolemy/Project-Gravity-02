@@ -146,6 +146,61 @@ return function(context)
 	end
 	x7.part_size = part_size
 
+	-- Parts turned away for a reason that can change: still anchored, outside the
+	-- claim radius, or over the part ceiling. Maps commonly build anchored and
+	-- unanchor later, which fires no DescendantAdded, so these are polled.
+	local function wait_for_claim(p)
+		local set = x6.claim_waiting_set
+		if not set then
+			set = {}
+			x6.claim_waiting_set, x6.claim_waiting = set, {}
+		end
+		if not set[p] then
+			set[p] = true
+			table.insert(x6.claim_waiting, p)
+		end
+	end
+
+	local function clear_waiting()
+		x6.claim_waiting, x6.claim_waiting_set, x6.claim_cursor = nil, nil, nil
+	end
+
+	local function retry_waiting()
+		local arr, set = x6.claim_waiting, x6.claim_waiting_set
+		local n = arr and #arr or 0
+		if n == 0 then return end
+		local max_fid = x1.MaxFidelity and true or false
+		local cap = x1.TargetParts or 0
+		local radius_on = (x1.RuleClaimRadius or 0) > 0
+		local claims = max_fid and 400 or 8
+		local seconds = max_fid and 0.004 or 0.0005
+		local start = os.clock()
+		local k = x6.claim_cursor or n
+		for _ = 1, math.min(n, max_fid and 4000 or 250) do
+			if claims <= 0 or n == 0 or os.clock() - start > seconds then break end
+			if k < 1 or k > n then k = n end
+			local p = arr[k]
+			local drop = x6.a[p] ~= nil or not p:IsDescendantOf(v4)
+			if not drop and not p.Anchored and (cap <= 0 or x6.n < cap) then
+				if x4.f1(p) then
+					claims = claims - 1
+					drop = true
+				else
+					-- Nothing left that can change on its own.
+					drop = not radius_on
+				end
+			end
+			if drop then
+				set[p] = nil
+				arr[k] = arr[n]
+				arr[n] = nil
+				n = n - 1
+			end
+			k = k - 1
+		end
+		x6.claim_cursor = k
+	end
+
 	-- The clock the shapes see, which is deliberately not the clock the loop runs on.
 	-- Everything that measures wall time -- d.claim_t ageing, the no3_interval stride,
 	-- x6.pi_timer, x6.transition_time, d.sys_last_t -- keeps reading time(); only the
@@ -399,6 +454,14 @@ return function(context)
 	local function f3_body(real_dt)
 			local frame_core, frame_token = x6.b, x6.physics_running
 			local c = frame_core.Position
+			if ShapePhysics.valid_position(c) then
+				x6.last_core_pos = c
+			else
+				-- One bad camera or character sample must not reach every part.
+				c = x6.last_core_pos
+				if not c then return end
+				frame_core.Position = c
+			end
 			x6.f = x6.f + 1
 			if x6.last_shape ~= x1.k6 then
 				cleanup_shape(x6.last_shape)
@@ -828,14 +891,35 @@ return function(context)
 						d.no3_val = success and no3_val or 0
 					end
 					if NO3_SKIP[d.no3_val] then
+						ShapePhysics.suspend(d)
 						continue
 					end
 				end
+				-- Welded parts move as one body. Driving each of them to its own slot
+				-- makes the constraints fight, so only the assembly root is driven;
+				-- the rest take over individually once their weld breaks.
+				if d.pc_mode == nil and not d.vehicle_model then
+					if d.asm_tick == nil or ft - d.asm_tick > no3_interval then
+						d.asm_tick = ft
+						d.asm_root = p.AssemblyRootPart
+					end
+					local root = d.asm_root
+					if root and root ~= p and data[root] then
+						ShapePhysics.suspend(d)
+						continue
+					end
+				end
+				if d.suspended then ShapePhysics.resume(d) end
 				local active_c = c
 				if valid_targets > 0 then
 					active_c = target_positions[(d.id % valid_targets) + 1]
 				end
 				local p_pos = p.Position
+				if not ShapePhysics.valid_position(p_pos) then
+					-- Unrecoverable, and the shape is not at fault: let the part go.
+					x4.f2(p, true, k)
+					continue
+				end
 				local tc = active_c - p_pos
 				local distance_sq = tc:Dot(tc)
 				if distance_sq > k1_sq and not (always_process or d.pc_mode or d.free_active or d.collision_active or d.angular_active) then
@@ -1216,6 +1300,7 @@ return function(context)
 
 	function x4.ProcessQueue()
 		if x6.torn_down then return  end
+		retry_waiting()
 		local queue = x6.claim_queue
 		-- Luau's # is a binary search, not a stored field, and the old loop paid
 		-- for it four times per item (the while test, the read, the clear, and
@@ -1257,9 +1342,13 @@ return function(context)
 					n = n + 1
 					queue[n] = child
 				end
-				if instance:IsA("BasePart") and (cap <= 0 or x6.n < cap) then
-					if x4.f1(instance) then
+				if instance:IsA("BasePart") and not x6.a[instance] then
+					if cap > 0 and x6.n >= cap then
+						wait_for_claim(instance)
+					elseif x4.f1(instance) then
 						claimed = claimed + 1
+					elseif instance.Anchored or (x1.RuleClaimRadius or 0) > 0 then
+						wait_for_claim(instance)
 					end
 				end
 			end
@@ -1305,6 +1394,7 @@ return function(context)
 			local r = c:ViewportPointToRay(mp.X, mp.Y)
 			local tp = r.Origin + (r.Direction * x6.p)
 			local alpha = x9.c8 >= 1 and 1 or (1 - math.exp(-60 * real_dt * -math.log(math.max(0.001, 1 - x9.c8))))
+			if not ShapePhysics.valid_position(tp) then return end
 			x6.b.Position = x6.b.Position:Lerp(tp, alpha)
 			x6.b.AssemblyLinearVelocity = ZERO_VECTOR
 		end
@@ -1479,6 +1569,10 @@ return function(context)
 			x6.c,
 			v3.Heartbeat:Connect(function()
 				if x6.torn_down or not x6.o then return end
+				-- The engine recomputes these continuously, so a slow refresh leaves
+				-- distant parts outside the simulated range most of the time.
+				pcall(raise_max_radius)
+				pcall(raise_sim_radius)
 				local now = time()
 				if now - last_upd > 0.5 then
 					last_upd = now
@@ -1496,8 +1590,6 @@ return function(context)
 					end
 					pcall(wake_self)
 					pcall(keep_awake)
-					pcall(raise_max_radius)
-					pcall(raise_sim_radius)
 					pcall(focus_replication)
 				end
 			end)
@@ -1653,6 +1745,7 @@ return function(context)
 			)
 			:Play()
 		table.clear(x6.claim_queue)
+		clear_waiting()
 		for _, child in ipairs(v4:GetChildren()) do
 			if child ~= f then
 				table.insert(x6.claim_queue, child)
@@ -1733,6 +1826,7 @@ return function(context)
 			x4.f2(arr[k], true, k)
 		end
 		table.clear(x6.claim_queue)
+		clear_waiting()
 		x7.n("Sys", released .. " parts released", 2)
 	end
 
@@ -2329,6 +2423,7 @@ return function(context)
 		end
 		table.clear(x6.run_connections or {})
 		table.clear(x6.claim_queue)
+		clear_waiting()
 		x6.o = false
 		-- Target markers are BillboardGuis parented onto other players' heads, and the
 		-- only code that removed one lived inside f3_body's once-a-second block --

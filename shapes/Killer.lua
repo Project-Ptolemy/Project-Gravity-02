@@ -34,7 +34,9 @@ function M.px(t, c, x6, x9, x1)
     if limit > 0 and scale > 0 then
         speed = math.min(speed, limit * 0.85 / derivative / scale)
     end
-    st.phase = st.phase + (t - st.t) * speed
+    local phase = st.phase + (t - st.t) * speed
+    -- The phase accumulates, so one bad sample would otherwise break every later frame.
+    if phase == phase and math.abs(phase) < math.huge then st.phase = phase end
     st.t = t
 end
 
