@@ -4,7 +4,8 @@
 
 - Ease parts in over one second when their ownership is handed over, so large handovers no longer arrive at full speed.
 - Number only the driven parts of welded assemblies, so they leave no gaps in a formation. Pieces that break off join at the end of the order.
-- Show parts owned by others, welded pieces and waiting parts on a second HUD line.
+- Show parts owned by others, welded pieces and waiting parts on a second HUD line. Restyle the HUD as a compact panel that fits its text, with colour only on the state.
+- Show a thin scrollbar on the long panels.
 - Say what a failing shape returned and for which part.
 - Use one `System.lua` for desktop and mobile. Touch core dragging now also works on touchscreen desktops.
 - Let testers load another branch with `_GRAVITY_BRANCH`.

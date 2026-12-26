@@ -204,7 +204,7 @@ for _, tree in ipairs({
 		path .. ": and the same 0..240 range in both trees, since both write the same key")
 
 	-- The claimed-part count is the one number that answers "is it working".
-	check(src:find("PARTS: %%d") ~= nil, path .. ": the HUD carries the part count")
+	check(src:find("caption%(\"Parts\"%) %.%. parts") ~= nil, path .. ": the HUD carries the part count")
 
 	-- The tutorial predated both tools.
 	check(src:find("Part Control:") ~= nil, path .. ": the tutorial covers Part Control")

@@ -481,25 +481,59 @@ return function(context)
 
 		local hud = Instance.new("Frame", sg)
 		hud.Name = "StatusHUD"
-		hud.BackgroundTransparency = 1
-		hud.Position = UDim2.new(0.5, -150, 0, 10)
-		hud.Size = UDim2.new(0, 300, 0, 30)
+		hud.BackgroundColor3 = Color3.fromRGB(15, 15, 18)
+		hud.BackgroundTransparency = 0.15
+		-- Sized by its text and centred on its anchor, so a long target name or the
+		-- second line grows the panel instead of spilling out of it.
+		hud.AnchorPoint = Vector2.new(0.5, 0)
+		hud.Position = UDim2.new(0.5, 0, 0, 8)
+		hud.Size = UDim2.new(0, 0, 0, 0)
+		hud.AutomaticSize = Enum.AutomaticSize.XY
+		Instance.new("UICorner", hud).CornerRadius = UDim.new(0, 8)
+		local hud_stroke = Instance.new("UIStroke", hud)
+		hud_stroke.Color = Color3.fromRGB(40, 40, 45)
+		hud_stroke.Thickness = 1
+		local hud_pad = Instance.new("UIPadding", hud)
+		hud_pad.PaddingLeft, hud_pad.PaddingRight = UDim.new(0, 8), UDim.new(0, 8)
+		hud_pad.PaddingTop, hud_pad.PaddingBottom = UDim.new(0, 5), UDim.new(0, 5)
+		local hud_list = Instance.new("UIListLayout", hud)
+		hud_list.SortOrder = Enum.SortOrder.LayoutOrder
+		hud_list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		hud_list.Padding = UDim.new(0, 3)
 
 		-- Scaled like every other element; the HUD was the one thing left out.
 		register_window(hud, 1)
 
-		local hud_l = Instance.new("TextLabel", hud)
-		hud_l.BackgroundTransparency = 1
-		hud_l.Size = UDim2.new(1, 0, 1, 0)
-		hud_l.Font = Enum.Font.GothamBold
-		hud_l.TextSize = 9
-		hud_l.TextColor3 = Color3.fromRGB(255, 255, 255)
+		local function hud_label(name, order, font, size, color)
+			local label = Instance.new("TextLabel", hud)
+			label.Name = name
+			label.LayoutOrder = order
+			label.BackgroundTransparency = 1
+			label.Size = UDim2.new(0, 0, 0, 0)
+			label.AutomaticSize = Enum.AutomaticSize.XY
+			label.Font = font
+			label.TextSize = size
+			label.TextColor3 = color
+			label.Text = ""
+			return label
+		end
+		-- Muted captions, white values. Only the state carries colour.
+		local hud_l = hud_label("StatusLine", 1, Enum.Font.GothamMedium, 9, Color3.fromRGB(255, 255, 255))
+		hud_l.RichText = true
+		local hud_held_l = hud_label("StatusDetail", 2, Enum.Font.Gotham, 8, Color3.fromRGB(120, 120, 130))
+		hud_held_l.Visible = false
+		local function caption(text)
+			return '<font color="rgb(120,120,130)">' .. text .. "</font> "
+		end
+		-- Display names are player text; RichText would read their markup.
+		local function plain(text)
+			return (text:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
+		end
 
 		local hud_target, hud_state, hud_parts, hud_dev, hud_held
-		local hud_height = hud.Size.Y.Offset
-		local HUD_ACTIVE = Color3.fromRGB(80, 255, 150)
-		local HUD_PAUSED = Color3.fromRGB(255, 180, 80)
-		local HUD_DISABLED = Color3.fromRGB(255, 80, 80)
+		local HUD_ACTIVE = "rgb(60,200,100)"
+		local HUD_PAUSED = "rgb(255,180,80)"
+		local HUD_DISABLED = "rgb(255,80,80)"
 		table.insert(
 			x6.c,
 			v3.RenderStepped:Connect(function()
@@ -522,7 +556,7 @@ return function(context)
 				elseif x1.AnchorSelf then
 					tgt = "Self"
 				end
-				local state = x1.Disabled and "DISABLED" or (x1.Paused and "PAUSED" or "ACTIVE")
+				local state = x1.Disabled and "Disabled" or (x1.Paused and "Paused" or "Active")
 				-- The claimed-part count, which is the one number that answers "is it
 				-- working" and the only one the HUD did not carry. Folded into the same
 				-- change detect as the other two, so this is still at most one property
@@ -543,21 +577,22 @@ return function(context)
 				if x4 and x4.part_status then
 					local others, welded, waiting = x4.part_status()
 					local bits = {}
-					if others > 0 then bits[#bits + 1] = others .. " OWNED BY OTHERS" end
-					if welded > 0 then bits[#bits + 1] = welded .. " WELDED" end
-					if waiting > 0 then bits[#bits + 1] = waiting .. " WAITING" end
-					held = table.concat(bits, "  |  ")
+					if others > 0 then bits[#bits + 1] = others .. " owned by others" end
+					if welded > 0 then bits[#bits + 1] = welded .. " welded" end
+					if waiting > 0 then bits[#bits + 1] = waiting .. " waiting" end
+					held = table.concat(bits, "   ")
 				end
 				if held ~= hud_held or tgt ~= hud_target or state ~= hud_state or parts ~= hud_parts or dev ~= hud_dev then
 					hud_target, hud_state, hud_parts, hud_dev, hud_held = tgt, state, parts, dev, held
-					local line = string.format("TARGET: %s  |  PARTS: %d  |  STATUS: %s", tgt:upper(), parts, state)
+					local tint = x1.Disabled and HUD_DISABLED or (x1.Paused and HUD_PAUSED or HUD_ACTIVE)
+					local line = caption("Target") .. plain(tgt) .. "    " .. caption("Parts") .. parts
+						.. '    <font color="' .. tint .. '">' .. state .. "</font>"
 					if dev >= 0 then
-						line = line .. string.format("  |  DEV: %.1f / %.1f", dev, x6.dev_max or 0)
+						line = line .. "    " .. caption("Deviation") .. string.format("%.1f / %.1f", dev, x6.dev_max or 0)
 					end
-					if held ~= "" then line = line .. "\n" .. held end
-					hud.Size = UDim2.new(hud.Size.X.Scale, hud.Size.X.Offset, 0, held ~= "" and hud_height + 16 or hud_height)
 					hud_l.Text = line
-					hud_l.TextColor3 = x1.Disabled and HUD_DISABLED or (x1.Paused and HUD_PAUSED or HUD_ACTIVE)
+					hud_held_l.Text = held
+					hud_held_l.Visible = held ~= ""
 				end
 			end)
 		)
@@ -614,7 +649,9 @@ return function(context)
 		c.BackgroundTransparency = 1
 		c.Position = UDim2.new(0, 0, 0, HEADER_H + CONTENT_GAP)
 		c.Size = UDim2.new(1, 0, 1, -(HEADER_H + CONTENT_GAP + 10))
-		c.ScrollBarThickness = 0
+		c.ScrollBarThickness = 3
+		c.ScrollBarImageColor3 = Color3.fromRGB(70, 70, 78)
+		c.BorderSizePixel = 0
 		c.AutomaticCanvasSize = Enum.AutomaticSize.Y
 		c.CanvasSize = UDim2.new(0, 0, 0, 0)
 		local l = Instance.new("UIListLayout", c)
@@ -664,7 +701,9 @@ return function(context)
 		ac.BackgroundTransparency = 1
 		ac.Position = UDim2.new(0, 0, 0, SIDE_HEADER_H + SIDE_CONTENT_GAP)
 		ac.Size = UDim2.new(1, 0, 1, -(SIDE_HEADER_H + SIDE_CONTENT_GAP + SIDE_BOTTOM))
-		ac.ScrollBarThickness = 0
+		ac.ScrollBarThickness = 3
+		ac.ScrollBarImageColor3 = Color3.fromRGB(70, 70, 78)
+		ac.BorderSizePixel = 0
 		ac.AutomaticCanvasSize = Enum.AutomaticSize.Y
 		ac.CanvasSize = UDim2.new(0, 0, 0, 0)
 
@@ -965,7 +1004,7 @@ return function(context)
 			es(ac, "Claim Radius", 0, 2000, x1.RuleClaimRadius or 0, function(v)
 				x1.RuleClaimRadius = v
 				save_settings()
-			end, false, "Only claims parts within this many studs of the core, measured when they are picked up. 0 is off.")
+			end, false, "Only claims parts within this many studs of the core, and picks up others once they come into range. Held parts stay held. 0 is off.")
 			etb(ac, "Name Filter", x1.RuleName or "", function(v)
 				x1.RuleName = tostring(v or "")
 				rules_changed()
@@ -1129,7 +1168,9 @@ return function(context)
 		pcc.BackgroundTransparency = 1
 		pcc.Position = UDim2.new(0, 0, 0, SIDE_HEADER_H + SIDE_CONTENT_GAP)
 		pcc.Size = UDim2.new(1, 0, 1, -(SIDE_HEADER_H + SIDE_CONTENT_GAP + SIDE_BOTTOM))
-		pcc.ScrollBarThickness = 0
+		pcc.ScrollBarThickness = 3
+		pcc.ScrollBarImageColor3 = Color3.fromRGB(70, 70, 78)
+		pcc.BorderSizePixel = 0
 		pcc.AutomaticCanvasSize = Enum.AutomaticSize.Y
 		pcc.CanvasSize = UDim2.new(0, 0, 0, 0)
 
@@ -2351,7 +2392,9 @@ return function(context)
 		dlst.BackgroundTransparency = 1
 		dlst.Position = UDim2.new(0, 0, 0, 115)
 		dlst.Size = UDim2.new(1, 0, 1, -125)
-		dlst.ScrollBarThickness = 0
+		dlst.ScrollBarThickness = 3
+		dlst.ScrollBarImageColor3 = Color3.fromRGB(70, 70, 78)
+		dlst.BorderSizePixel = 0
 		dlst.AutomaticCanvasSize = Enum.AutomaticSize.Y
 		dlst.CanvasSize = UDim2.new(0, 0, 0, 0)
 		dlst.ZIndex = 11

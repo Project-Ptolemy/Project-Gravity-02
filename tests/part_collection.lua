@@ -40,6 +40,9 @@ for _, mobile in ipairs({ false, true }) do
 	check(not x6.a[b].lv.Enabled and x6.a[b].lv.VectorVelocity.Magnitude == 0, "unowned suspended")
 	local others = x4.part_status()
 	check(others == 1, "status counts parts owned by others")
+	fixture.run.RenderStepped:Fire(1/60)
+	check(fixture.find("StatusDetail").Visible and fixture.find("StatusDetail").Text == "1 owned by others", "HUD says why a part is not moving")
+	check(fixture.find("StatusLine").Text:find("Active", 1, true), "HUD shows the state")
 	for _ = 1, 30 do tick() end
 	x1.MaxSpeed = 500
 	owner[b] = 0; for _ = 1, 12 do tick() end

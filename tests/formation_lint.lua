@@ -292,8 +292,8 @@ for _, path in ipairs({ "UI.lua", "mobilever/UI.lua" }) do
 
 	-- The HUD. The PARTS fragment is what panels_lint.lua reads, and the deviation field
 	-- has to fold into the same change detect or the label is rewritten every frame.
-	has("PARTS: %%d", "the HUD still carries the part count")
-	has("DEV: %%%.1f / %%%.1f", "and gains the deviation readout")
+	has("caption%(\"Parts\"%) %.%. parts", "the HUD still carries the part count")
+	has("caption%(\"Deviation\"%) %.%. string%.format%(\"%%%.1f / %%%.1f", "and gains the deviation readout")
 	has("dev ~= hud_dev", "which is part of the change detect rather than an extra write")
 end
 
