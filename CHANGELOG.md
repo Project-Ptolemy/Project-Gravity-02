@@ -1,5 +1,16 @@
 # Changelog
 
+## Beta
+
+- Ease parts in over one second when their ownership is handed over, so large handovers no longer arrive at full speed.
+- Number only the driven parts of welded assemblies, so they leave no gaps in a formation. Pieces that break off join at the end of the order.
+- Show parts owned by others, welded pieces and waiting parts on a second HUD line.
+- Say what a failing shape returned and for which part.
+- Use one `System.lua` for desktop and mobile. Touch core dragging now also works on touchscreen desktops.
+- Let testers load another branch with `_GRAVITY_BRANCH`.
+- Load files from the Project-Ptolemy repository directly instead of through the old CarlDV address.
+- Run the offline suites on every push and pull request, and add `tools/run_suites.mjs` to run them locally in parallel. Repair `session_lifecycle` under Lune.
+
 ## December 27, 2026 - Part collection and ownership handling
 
 - Keep watching parts that were anchored, outside the claim radius or over the part ceiling, and claim them once that changes. Previously each part was tested only once, so maps that unanchor their buildings later were missed.

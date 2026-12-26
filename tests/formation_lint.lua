@@ -92,7 +92,7 @@ do
 end
 
 -- ── both runtime trees ──────────────────────────────────────────────────────────────
-for _, path in ipairs({ "System.lua", "mobilever/System.lua" }) do
+for _, path in ipairs({ "System.lua" }) do
 	local src = slurp(path)
 	local function has(pat, msg)
 		check(src:find(pat) ~= nil, path .. ": " .. msg)

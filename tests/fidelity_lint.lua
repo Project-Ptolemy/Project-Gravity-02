@@ -52,7 +52,7 @@ do
 	check(x1.MaxFidelity == false, "MaxFidelity defaults to off")
 end
 
-for _, path in ipairs({ "System.lua", "mobilever/System.lua" }) do
+for _, path in ipairs({ "System.lua" }) do
 	local src = slurp(path)
 
 	-- Fidelity controls update frequency and caching; damping remains an

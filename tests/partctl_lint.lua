@@ -24,7 +24,7 @@ local function code_only(src)
 	return (src:gsub("%-%-[^\n]*", ""))
 end
 
-for _, path in ipairs({ "System.lua", "mobilever/System.lua" }) do
+for _, path in ipairs({ "System.lua" }) do
 	local src = slurp(path)
 
 	check(src:find("d%.pc_mode%s*==%s*nil%s+and%s+i%s*%%%s*et%s*~=%s*update_bucket") ~= nil,

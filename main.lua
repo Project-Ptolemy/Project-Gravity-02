@@ -107,7 +107,13 @@ loading_text.TextSize = 12
 
 local x9 = { c1 = 0.15, c2 = 0.05, c3 = 0.01, c4 = 0.2, c5 = 0.6, c6 = 0.8, c7 = 0.1, c8 = 0.25 }
 local ANTI_SLEEP = Vector3.new(0, 0.01, 0)
-local BASE_URL = "https://raw.githubusercontent.com/CarlDV/Project-Gravity-02/main/"
+-- Testers opt in to another branch by setting _GRAVITY_BRANCH before running the
+-- loader. Read once, so the next plain run goes back to main. The default stays
+-- "main" on every branch, which keeps merging beta from redirecting players.
+local BRANCH = getgenv()._GRAVITY_BRANCH
+getgenv()._GRAVITY_BRANCH = nil
+if type(BRANCH) ~= "string" or not BRANCH:match("^[%w_%-]+$") then BRANCH = "main" end
+local BASE_URL = "https://raw.githubusercontent.com/Project-Ptolemy/Project-Gravity-02/" .. BRANCH .. "/"
 
 local function safe_http_get(url)
 	local cache_buster = "?cb=" .. tostring(math.random(1000000, 9999999))
@@ -797,7 +803,7 @@ local success, err = pcall(function()
 	if x6.torn_down then return end
 	context.x5 = x5
 
-	local system_builder = load_module(SUB_DIR .. "System.lua")
+	local system_builder = load_module("System.lua")
 	if not system_builder then error("Failed to load System") end
 	if x6.torn_down then return end
 	local sys = system_builder(context)
@@ -819,6 +825,8 @@ local success, err = pcall(function()
 	x8.i()
 	if x6.torn_down then return end
 	x5.st()
+
+	if BRANCH ~= "main" then x8.notify("Test build", "Running the " .. BRANCH .. " branch.", 5) end
 
 	-- A saved k6 can already name a testing shape, in which case it is active
 	-- without the user having picked it this session and none of the switch paths

@@ -8,7 +8,7 @@ Choose **Local file** to import a saved Lua file by its path in your executor's 
 
 The editor saves pasted scripts as `GravityShapes/<Shape Name>.lua` when the executor supports local file storage and verifies the saved bytes when reading is available. If saving is unavailable or fails, it reports that the shape is available for this session only. **Review shape** runs the module's initialization once; **Add & use** reuses the reviewed module. The checks validate the module contract and controls, not its simulated physics. Keep initialization free of persistent side effects and create owned runtime state in `px`.
 
-The **PROJECT UAI** button launches [Project UAI](https://github.com/CarlDV/ProjectUAI) on demand; you can also take the prompt above to another AI.
+The **PROJECT UAI** button launches [Project UAI](https://github.com/Project-Ptolemy/ProjectUAI) on demand; you can also take the prompt above to another AI.
 
 ## Module contract
 

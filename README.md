@@ -215,6 +215,17 @@ and mobile review images.
 ## Usage
 Just run `main.lua` in your executor. It pulls the rest of the files directly from GitHub
 
+### Beta branch
+To test changes before they reach everyone, run:
+
+```lua
+getgenv()._GRAVITY_BRANCH = "beta"
+loadstring(game:HttpGet("https://raw.githubusercontent.com/Project-Ptolemy/Project-Gravity-02/beta/main.lua"))()
+```
+
+Both lines are needed: the first makes the loader fetch every other file from beta too.
+It applies to that run only. Running `main.lua` as usual returns to the stable version.
+
 The **PROJECT UAI** button launches [Project UAI](https://github.com/Project-Ptolemy/ProjectUAI) on demand.
 With UAI 1.6.0, the desktop and mobile buttons also connect the live Gravity engine.
 UAI can inspect and switch shapes, change native controls, target players, invoke
@@ -240,7 +251,7 @@ projects to use the complete controls.
 
 ## Directory
 - `main.lua`: The loader
-- `System.lua`: Runs the physics math and loops
+- `System.lua`: Runs the physics math and loops, on desktop and mobile
 - `config.lua`: Default settings and shape variables
 - `UI.lua` / `UI_elements.lua`: The UI stuff
 - `index.html`, `assets/home.css`: Main website homepage and responsive styling
@@ -254,6 +265,15 @@ projects to use the complete controls.
 - `/mobilever`: The UI and stuff for mobile users ,ex UI
 
 ## Shape validation
+
+With [Lune](https://github.com/lune-org/lune) and Node installed, run every offline
+suite in parallel, or pass part of a name to run some of them:
+
+```powershell
+node tools/run_suites.mjs
+```
+
+GitHub runs the same command on every pull request and on pushes to `main` and `beta`.
 
 Use Python and the standalone [Luau CLI](https://github.com/luau-lang/luau/releases)
 to run the suites, including modules using `continue` and Unicode filenames:

@@ -1,0 +1,24 @@
+name: Tests
+on:
+  push:
+    branches: [main, beta]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  suites:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install Lune and LuaJIT
+        run: |
+          curl -fsSL -o lune.zip https://github.com/lune-org/lune/releases/download/v0.10.5/lune-0.10.5-linux-x86_64.zip
+          mkdir -p "$HOME/lune" && unzip -q lune.zip -d "$HOME/lune" && rm lune.zip
+          chmod +x "$HOME/lune/lune" && echo "$HOME/lune" >> "$GITHUB_PATH"
+          sudo apt-get update -qq && sudo apt-get install -y -qq luajit
+      - run: node tools/run_suites.mjs
+      - run: python3 tools/sync_plugin_docs.py --check

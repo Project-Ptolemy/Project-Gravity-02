@@ -72,8 +72,8 @@ for _, tree in ipairs({ {label="DESKTOP (root)", dir=""}, {label="MOBILE (mobile
     x5 = b(ctx); ctx.x5 = x5
     assert(type(x5)=="table", "UI builder must return a table")
   end)
-  attempt("load+build "..tree.dir.."System.lua", function()
-    local b = assert(loadfile(tree.dir.."System.lua"))()
+  attempt("load+build System.lua", function()
+    local b = assert(loadfile("System.lua"))()
     sys = b(ctx)
     assert(type(sys)=="table" and sys.x4 and sys.x8, "System must return {x4=,x8=}")
     ctx.x4, ctx.x8 = sys.x4, sys.x8

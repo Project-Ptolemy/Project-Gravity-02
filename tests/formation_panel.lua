@@ -104,7 +104,7 @@ local function build(dir)
 	end
 	local x5 = assert(loadfile(dir .. "UI.lua"))()(ctx)
 	ctx.x5 = x5
-	local sys = assert(loadfile(dir .. "System.lua"))()(ctx)
+	local sys = assert(loadfile("System.lua"))()(ctx)
 	ctx.x4, ctx.x8 = sys.x4, sys.x8
 	x5.st()
 	local core = newInstance("BasePart", svc("Workspace"))

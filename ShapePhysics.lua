@@ -86,6 +86,11 @@ function M.predict_position(position, velocity, milliseconds)
 	return position + horizontal * (math.clamp(milliseconds, 0, 500) / 1000)
 end
 
+local function describe(value, part)
+	local kind = typeof(value)
+	return " (got " .. (kind == "Vector3" and "NaN or infinity" or kind) .. " for part " .. tostring(part.Name) .. ")"
+end
+
 -- A callback can fail only for a particular part or return invalid arithmetic.
 -- Guard every invocation so one imported module cannot abort the whole sweep.
 function M.evaluate(callback, part, center, data, clock, config, settings, state, constants)
@@ -99,8 +104,8 @@ function M.evaluate(callback, part, center, data, clock, config, settings, state
 	if running then running.part, running.record, running.mode, running.module, running.config = nil, nil, nil, nil, nil end
 	if not ok then return false, tostring(velocity) end
 	if velocity == nil and (data.unclaim or data.free_physics) then velocity = Vector3.zero end
-	if not M.finite_vector(velocity) then return false, "f2 must return a finite Vector3 velocity" end
-	if target ~= nil and not M.finite_vector(target) then return false, "f2 target must be a finite Vector3" end
+	if not M.finite_vector(velocity) then return false, "f2 must return a finite Vector3 velocity" .. describe(velocity, part) end
+	if target ~= nil and not M.finite_vector(target) then return false, "f2 target must be a finite Vector3" .. describe(target, part) end
 	return true, velocity, target
 end
 
@@ -134,21 +139,31 @@ end
 -- Switch the actuators off while another client simulates the part, or while the
 -- root of its welded assembly is already driven. A stale command must not be left
 -- armed: it would fire the moment ownership arrives or the weld breaks.
-function M.suspend(d)
-	if d.suspended then return end
+function M.suspend(d, reason, now)
+	if d.suspended then d.suspended = reason; return end
 	M.park(d)
-	d.suspended = true
+	d.suspended, d.suspend_t, d.ease_t = reason, now, nil
 	if d.lv then d.lv.Enabled = false end
 	if d.av then d.av.Enabled = false end
 end
 
-function M.resume(d)
+function M.resume(d, now)
 	if not d.suspended then return end
-	d.suspended = nil
+	-- A real handover eases in. A brief ownership flicker should not slow a part.
+	if d.suspended == "owner" and now - d.suspend_t > 0.5 then d.ease_t = now end
+	d.suspended, d.suspend_t = nil, nil
 	clear_tracking(d)
 	if d.free_active then return end
 	if d.lv then d.lv.Enabled = true end
 	if d.av then d.av.Enabled = true end
+end
+
+-- Speed ceiling during the first second after ownership arrives, so hundreds of
+-- parts handed over together lift off instead of slamming into the formation.
+function M.ease_limit(d, now, limit)
+	local age = now - d.ease_t
+	if age >= 1 then d.ease_t = nil; return limit end
+	return math.min(limit, 8 + math.max(0, limit - 8) * age * age)
 end
 
 function M.apply(p, d, x1)

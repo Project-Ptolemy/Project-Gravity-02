@@ -76,8 +76,8 @@ local function build(dir)
 		load_module = function(p) return assert(loadfile(p))() end,
 		is_mobile = (dir ~= ""), SUB_DIR = dir, reset_config = function() end, ANIM = ANIM,
 	}
-	local sys = assert(loadfile(dir .. "System.lua"))()(ctx)
-	assert(sys.x7, dir .. "System.lua must publish x7 for this suite")
+	local sys = assert(loadfile("System.lua"))()(ctx)
+	assert(sys.x7, "System.lua must publish x7 for this suite")
 	-- A core, so the distance-keyed sort and the claim radius have something to measure
 	-- from. Anchored like the real one (x4.f4 sets it), which also keeps x7.e off it.
 	local core = newInstance("BasePart", svc("Workspace"))
@@ -458,7 +458,7 @@ for _, tree in ipairs({
 	-- cannot rot when a field is added.
 	do
 		local sys, _, _, _, x6 = build(T)
-		local body = slurp(T .. "System.lua"):match("local function reset_scratch%(d%)\n(.-)\n\tend")
+		local body = slurp("System.lua"):match("local function reset_scratch%(d%)\n(.-)\n\tend")
 		check(body ~= nil and #body > 0, T .. "reset_scratch is findable in the source")
 		body = body or ""
 		local names, count = {}, 0

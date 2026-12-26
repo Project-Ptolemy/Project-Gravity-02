@@ -33,7 +33,7 @@ do
 	check(x1.Paused == false, "Paused still starts down")
 end
 
-for _, path in ipairs({ "System.lua", "mobilever/System.lua" }) do
+for _, path in ipairs({ "System.lua" }) do
 	local src = slurp(path)
 
 	check(src:find("local function refresh_core_visual%(%)") ~= nil,

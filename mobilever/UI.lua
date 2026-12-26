@@ -495,7 +495,8 @@ return function(context)
 		hud_l.TextSize = 9
 		hud_l.TextColor3 = Color3.fromRGB(255, 255, 255)
 
-		local hud_target, hud_state, hud_parts, hud_dev
+		local hud_target, hud_state, hud_parts, hud_dev, hud_held
+		local hud_height = hud.Size.Y.Offset
 		local HUD_ACTIVE = Color3.fromRGB(80, 255, 150)
 		local HUD_PAUSED = Color3.fromRGB(255, 180, 80)
 		local HUD_DISABLED = Color3.fromRGB(255, 80, 80)
@@ -536,12 +537,25 @@ return function(context)
 				if x1.PreviewDeviation and x6.dev_n and x6.dev_n > 0 then
 					dev = math.floor((x6.dev_mean or 0) * 10 + 0.5) / 10
 				end
-				if tgt ~= hud_target or state ~= hud_state or parts ~= hud_parts or dev ~= hud_dev then
-					hud_target, hud_state, hud_parts, hud_dev = tgt, state, parts, dev
+				-- A second line, only while something is holding parts back.
+				local held = ""
+				local x4 = context.x4
+				if x4 and x4.part_status then
+					local others, welded, waiting = x4.part_status()
+					local bits = {}
+					if others > 0 then bits[#bits + 1] = others .. " OWNED BY OTHERS" end
+					if welded > 0 then bits[#bits + 1] = welded .. " WELDED" end
+					if waiting > 0 then bits[#bits + 1] = waiting .. " WAITING" end
+					held = table.concat(bits, "  |  ")
+				end
+				if held ~= hud_held or tgt ~= hud_target or state ~= hud_state or parts ~= hud_parts or dev ~= hud_dev then
+					hud_target, hud_state, hud_parts, hud_dev, hud_held = tgt, state, parts, dev, held
 					local line = string.format("TARGET: %s  |  PARTS: %d  |  STATUS: %s", tgt:upper(), parts, state)
 					if dev >= 0 then
 						line = line .. string.format("  |  DEV: %.1f / %.1f", dev, x6.dev_max or 0)
 					end
+					if held ~= "" then line = line .. "\n" .. held end
+					hud.Size = UDim2.new(hud.Size.X.Scale, hud.Size.X.Offset, 0, held ~= "" and hud_height + 16 or hud_height)
 					hud_l.Text = line
 					hud_l.TextColor3 = x1.Disabled and HUD_DISABLED or (x1.Paused and HUD_PAUSED or HUD_ACTIVE)
 				end
@@ -1733,7 +1747,7 @@ return function(context)
 			if ai_loading then return end
 			ai_loading = true
 			local ok, err = pcall(function()
-				loadstring(game:HttpGet("https://raw.githubusercontent.com/CarlDV/ProjectUAI/main/dist/uai.lua"))({ gravity = context })
+				loadstring(game:HttpGet("https://raw.githubusercontent.com/Project-Ptolemy/ProjectUAI/main/dist/uai.lua"))({ gravity = context })
 			end)
 			ai_loading = false
 			if not ok then

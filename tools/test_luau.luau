@@ -8,6 +8,19 @@ local stdio = require("@lune/stdio")
 local nativeRequire = require
 local test = assert(process.args[1], "supply a test path")
 local env = setmetatable({}, { __index = getfenv() })
+-- Lune's fs calls yield. Suites that drive the loader in their own coroutine would
+-- see that as the loader yielding, so read every source up front.
+local sources = {}
+for _, dir in { "", "shapes/", "shapes-onreview/", "mobilever/", "math/", "tests/" } do
+	for _, name in fs.readDir(if dir == "" then "." else dir) do
+		if name:match("%.lua$") then sources[dir .. name] = fs.readFile(dir .. name) end
+	end
+end
+local function readSource(path)
+	local key = path:gsub("\\", "/"):gsub("^%./", "")
+	if sources[key] then return sources[key] end
+	return if fs.isFile(path) then fs.readFile(path) else nil
+end
 env._G = env
 env.math, env.table, env.string, env.os = table.clone(math), table.clone(table), table.clone(string), table.clone(os)
 env.os.exit = process.exit
@@ -37,8 +50,9 @@ end
 env.io = {
 	open = function(path, mode)
 		assert(mode == nil or mode == "r" or mode == "rb", "test adapter only opens files for reading")
-		if not fs.isFile(path) then return nil, "No such file: " .. path end
-		return reader(fs.readFile(path))
+		local source = readSource(path)
+		if not source then return nil, "No such file: " .. path end
+		return reader(source)
 	end,
 	popen = function(command)
 		local path = command:match("^ls%s+(.+)$")
@@ -58,8 +72,9 @@ env.load = function(source, name)
 end
 env.loadstring = env.load
 env.loadfile = function(path)
-	if not fs.isFile(path) then return nil, "No such file: " .. path end
-	return env.load(fs.readFile(path), path)
+	local source = readSource(path)
+	if not source then return nil, "No such file: " .. path end
+	return env.load(source, path)
 end
 env.dofile = function(path) return assert(env.loadfile(path))() end
 env.require = function(name)

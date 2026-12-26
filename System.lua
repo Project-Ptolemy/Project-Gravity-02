@@ -7,6 +7,8 @@ return function(context)
 	local ShapePhysics = context.shape_physics or load_module("ShapePhysics.lua")
 	context.shape_physics = ShapePhysics
 	local SUB_DIR = context.SUB_DIR or ""
+	-- One engine for both layouts; only input and a few labels differ on touch.
+	local is_mobile = context.is_mobile and true or false
 
 	local x4, x8 = {}, {}
 	x6.apply_shape_physics = function(p, d)
@@ -161,6 +163,7 @@ return function(context)
 
 	local function clear_waiting()
 		x6.claim_waiting, x6.claim_waiting_set, x6.claim_cursor = nil, nil, nil
+		x6.dense_slots, x6.part_status_t = nil, nil
 	end
 
 	local function retry_waiting()
@@ -179,7 +182,7 @@ return function(context)
 			if k < 1 or k > n then k = n end
 			local p = arr[k]
 			local drop = x6.a[p] ~= nil or not p:IsDescendantOf(v4)
-			if not drop and not p.Anchored and (cap <= 0 or x6.n < cap) then
+			if not drop and not p.Anchored and not (cap > 0 and x6.n >= cap) then
 				if x4.f1(p) then
 					claims = claims - 1
 					drop = true
@@ -882,7 +885,7 @@ return function(context)
 						d.no3_val = success and no3_val or 0
 					end
 					if NO3_SKIP[d.no3_val] then
-						ShapePhysics.suspend(d)
+						ShapePhysics.suspend(d, "owner", ft)
 						continue
 					end
 				end
@@ -896,11 +899,22 @@ return function(context)
 					end
 					local root = d.asm_root
 					if root and root ~= p and data[root] then
-						ShapePhysics.suspend(d)
+						if not d.welded then
+							d.welded = true
+							x6.dense_slots, x6.slot_dirty = true, true
+						end
+						ShapePhysics.suspend(d, "weld", ft)
 						continue
+					elseif d.welded then
+						-- Joins at the end of the order, so a breaking building does
+						-- not push every part already in the formation along by one.
+						d.welded = nil
+						x6.part_id_counter = (x6.part_id_counter or 0) + 1
+						d.slot_order = x6.part_id_counter
+						x6.slot_dirty = true
 					end
 				end
-				if d.suspended then ShapePhysics.resume(d) end
+				if d.suspended then ShapePhysics.resume(d, ft) end
 				local active_c = c
 				if valid_targets > 0 then
 					active_c = target_positions[(d.id % valid_targets) + 1]
@@ -1120,6 +1134,7 @@ return function(context)
 
 					local limit = ShapePhysics.speed_limit(d.pc_phys and d.pc_phys.MaxSpeed, base_limit)
 					if liftoff_limit then limit = math.min(limit, liftoff_limit) end
+					if d.ease_t then limit = ShapePhysics.ease_limit(d, ft, limit) end
 					local target_velocity = ZERO_VECTOR
 					if pure_target_pos and d.last_target_pos and d.sys_last_t then
 						target_velocity = ShapePhysics.target_velocity(d.last_target_pos, pure_target_pos, sample_dt, limit)
@@ -1333,14 +1348,14 @@ return function(context)
 					n = n + 1
 					queue[n] = child
 				end
-				if instance:IsA("BasePart") and not x6.a[instance] then
-					if cap > 0 and x6.n >= cap then
-						wait_for_claim(instance)
-					elseif x4.f1(instance) then
+				if instance:IsA("BasePart") and (cap <= 0 or x6.n < cap) then
+					if x4.f1(instance) then
 						claimed = claimed + 1
-					elseif instance.Anchored or (x1.RuleClaimRadius or 0) > 0 then
+					elseif not x6.a[instance] and (instance.Anchored or (x1.RuleClaimRadius or 0) > 0) then
 						wait_for_claim(instance)
 					end
+				elseif instance:IsA("BasePart") and not x6.a[instance] then
+					wait_for_claim(instance)
 				end
 			end
 		end
@@ -1801,6 +1816,27 @@ return function(context)
 		)
 	end
 
+	-- Why held or nearby parts are not moving, for the HUD. Counted at most twice a
+	-- second: parts another client simulates, welded pieces carried by their root,
+	-- and parts still anchored, out of range or over the ceiling.
+	function x4.part_status()
+		local now = time()
+		if not x6.part_status_t or now - x6.part_status_t >= 0.5 then
+			x6.part_status_t = now
+			local others, welded = 0, 0
+			local arr, data = x6.active_array, x6.a
+			for i = 1, #arr do
+				local d = data[arr[i]]
+				local why = d and d.suspended
+				if why == "owner" then others = others + 1
+				elseif why == "weld" then welded = welded + 1 end
+			end
+			x6.status_others, x6.status_welded = others, welded
+			x6.status_waiting = x6.claim_waiting and #x6.claim_waiting or 0
+		end
+		return x6.status_others, x6.status_welded, x6.status_waiting
+	end
+
 	-- Release every claimed part but leave the core where it is. The action dock
 	-- has always called this; it just never existed until now.
 	function x4.clean_physics()
@@ -1830,7 +1866,9 @@ return function(context)
 	--
 	-- "Claim" mode writes nil rather than slots in claim order, deliberately: nil is
 	-- what the shapes saw before any of this existed, so the default mode is provably
-	-- the old path and no shape can pick up an index it did not have.
+	-- the old path and no shape can pick up an index it did not have. The exception is
+	-- a run that has met a welded assembly: its pieces share one body, so numbering them
+	-- all would leave holes in the pattern. From then on Claim numbers the driven parts.
 	local slot_parts = {}
 	local slot_keys = setmetatable({}, { __mode = "k" })
 	local slot_ids = setmetatable({}, { __mode = "k" })
@@ -1890,7 +1928,7 @@ return function(context)
 		table.clear(slot_keys)
 		table.clear(slot_ids)
 		local n = #arr
-		if mode == "Claim" then
+		if mode == "Claim" and not x6.dense_slots then
 			for i = 1, n do
 				local d = data[arr[i]]
 				if d then
@@ -1905,12 +1943,16 @@ return function(context)
 		for i = 1, n do
 			local p = arr[i]
 			local d = p and data[p]
-			if d then
+			if d and d.welded then
+				d.slot_n, d.slot = nil, nil
+			elseif d then
 				m = m + 1
 				slot_parts[m] = p
 				slot_ids[p] = d.id or i
 				local key
-				if mode == "Size Desc" then
+				if mode == "Claim" then
+					key = d.slot_order or d.id or i
+				elseif mode == "Size Desc" then
 					key = -part_size(p)
 				elseif mode == "Size Asc" then
 					key = part_size(p)
@@ -2501,6 +2543,8 @@ return function(context)
 		{ id = "Disable", label = "Disable Gravity", desc = "Let parts fall without giving up the claim." },
 	}
 	x8.core_actions = CORE_ACTIONS
+	-- Keep the mobile action IDs used by existing input consumers.
+	local core_ids = { Recenter = "C", Reset = "R", Pause = "P", Disable = "Disable" }
 
 	local core_handlers = {
 		Recenter = function()
@@ -2614,7 +2658,7 @@ return function(context)
 			local code = key_from_name(key_name)
 			if code and not claimed[key_name] then
 				claimed[key_name] = true
-				bind("Gravity_" .. entry.id, code, core_handlers[entry.id])
+				bind(is_mobile and core_ids[entry.id] or ("Gravity_" .. entry.id), code, core_handlers[entry.id])
 			end
 		end
 		local shapes = kb.Shapes
@@ -2676,8 +2720,25 @@ return function(context)
 		return nil
 	end
 
+	-- Touch does not drive Mouse.Target, so acquiring the core by finger needs a real
+	-- raycast -- the same thing System_sculptor in this tree already does. Accepting
+	-- Touch while still testing v9.Target made core dragging unreliable on touch.
+	local function pick_at(input)
+		local cam = v4.CurrentCamera
+		if not cam or not input or not input.Position then
+			return nil
+		end
+		local ray = cam:ViewportPointToRay(input.Position.X, input.Position.Y)
+		local rp = RaycastParams.new()
+		rp.FilterType = Enum.RaycastFilterType.Exclude
+		rp.FilterDescendantsInstances = { v8.Character }
+		local hit = v4:Raycast(ray.Origin, ray.Direction * 1000, rp)
+		return hit and hit.Instance
+	end
+
 	function x8.i()
 		if x6.torn_down then return  end
+		local kb = x1.Keybinds or {}
 		x8.rebind_all()
 		table.insert(
 			x6.c,
@@ -2685,16 +2746,20 @@ return function(context)
 				if p or not x6.b then
 					return
 				end
-				if i.UserInputType == Enum.UserInputType.MouseButton1 and v9.Target == x6.b then
-					x6.d = true
-					x6.p = (v4.CurrentCamera and (x6.b.Position - v4.CurrentCamera.CFrame.Position).Magnitude) or 50
+				local touch = i.UserInputType == Enum.UserInputType.Touch
+				if touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+					local target = touch and pick_at(i) or v9.Target
+					if target == x6.b then
+						x6.d = true
+						x6.p = (v4.CurrentCamera and (x6.b.Position - v4.CurrentCamera.CFrame.Position).Magnitude) or 50
+					end
 				end
 			end)
 		)
 		table.insert(
 			x6.c,
 			v1.InputEnded:Connect(function(i)
-				if i.UserInputType == Enum.UserInputType.MouseButton1 then
+				if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
 					x6.d = false
 				end
 			end)
@@ -2702,22 +2767,29 @@ return function(context)
 
 		local sculptor_builder = load_module(SUB_DIR .. "System_sculptor.lua")
 		if x6.torn_down then return end
-		if sculptor_builder then sculptor_builder(context, x7)() end
+		if sculptor_builder then
+			local binder = sculptor_builder(context, x7)
+			if binder then
+				binder()
+			end
+		end
 
 		local partctl_builder = load_module(SUB_DIR .. "System_partctl.lua")
 		if x6.torn_down then return end
-		local partctl_binder = partctl_builder and partctl_builder(context, x7)
-		if partctl_binder then
-			partctl_binder()
+		if partctl_builder then
+			local binder = partctl_builder(context, x7)
+			if binder then
+				binder()
+			end
 		end
 
-		-- Naming the real key, since it is rebindable now. An unbound Recenter
-		-- has nothing to tell the user to press.
-		local recenter_key = x1.Keybinds and x1.Keybinds.Recenter
-		if type(recenter_key) == "string" and recenter_key ~= "" then
-			x7.n("Rdy", "Press '" .. recenter_key .. "'", 5)
+		-- Announce the key that is actually bound, not a literal. The dock is the
+		-- real entry point on touch, so say that there.
+		local recenter = kb.Recenter
+		if type(recenter) == "string" and recenter ~= "" then
+			x7.n("Rdy", "Press '" .. recenter .. "'" .. (is_mobile and " or tap PLC" or ""), 5)
 		else
-			x7.n("Rdy", "Bind a Recenter key in Keybinds", 5)
+			x7.n("Rdy", is_mobile and "Tap PLC to place the core" or "Bind a Recenter key in Keybinds", 5)
 		end
 	end
 
