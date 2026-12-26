@@ -118,13 +118,13 @@ return function(context, parent)
 		Position = UDim2.new(1, -52, 0, 8), Size = UDim2.new(0, 44, 0, 44), ZIndex = 204,
 	})
 	local closeGlyph = create("TextLabel", "CloseGlyph", close, {
-		BackgroundColor3 = Color3.fromRGB(200, 60, 60), BorderSizePixel = 0,
+		BackgroundColor3 = Color3.fromRGB(38, 38, 44), BorderSizePixel = 0,
 		Position = UDim2.new(0.5, -11, 0.5, -11), Size = UDim2.new(0, 22, 0, 22),
 		Text = "\195\151", TextColor3 = colors.text, Font = Enum.Font.GothamBold, TextSize = 15, ZIndex = 205,
 	})
 	round(closeGlyph, 11)
-	connect(close.MouseEnter, function() tint(closeGlyph, { BackgroundColor3 = Color3.fromRGB(220, 90, 90) }) end)
-	connect(close.MouseLeave, function() tint(closeGlyph, { BackgroundColor3 = Color3.fromRGB(200, 60, 60) }) end)
+	connect(close.MouseEnter, function() tint(closeGlyph, { BackgroundColor3 = Color3.fromRGB(99, 99, 103) }) end)
+	connect(close.MouseLeave, function() tint(closeGlyph, { BackgroundColor3 = Color3.fromRGB(38, 38, 44) }) end)
 	local steps = create("Frame", "ImportSteps", dialog, {
 		BackgroundTransparency = 1, Position = UDim2.new(0, 16, 0, 64), Size = UDim2.new(1, -32, 0, 30), ZIndex = 202,
 	})

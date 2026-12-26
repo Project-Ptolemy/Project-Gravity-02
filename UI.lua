@@ -363,7 +363,7 @@ return function(context)
 			b.Size = UDim2.new(0, 20, 0, 20)
 			b.AutoButtonColor = false
 			b.Text = glyph or ""
-			b.TextColor3 = Color3.fromRGB(255, 255, 255)
+			b.TextColor3 = Color3.fromRGB(200, 200, 210)
 			b.Font = Enum.Font.GothamBold
 			b.TextSize = text_size or 12
 			Instance.new("UICorner", b).CornerRadius = UDim.new(1, 0)
@@ -427,11 +427,11 @@ return function(context)
 			end)
 		end
 
-		-- Every window in this tree closes with the same 20x20 red circle. Part
+		-- Every window in this tree closes with the same 20x20 round button. Part
 		-- Control used to be the one exception -- a grey text "x", 30x30, at its own
 		-- offset -- and Advanced had no close button at all.
 		local function side_close(header, cb)
-			local b = circle_btn(header, Color3.fromRGB(200, 60, 60), "×", 14)
+			local b = circle_btn(header, Color3.fromRGB(38, 38, 44), "×", 14)
 			b.Position = UDim2.new(1, -30, 0.5, -10)
 			b.MouseButton1Click:Connect(cb)
 			return b
@@ -889,52 +889,52 @@ return function(context)
 			et(ac, "Predictive Tracking", x1.PredictiveTracking ~= false, function(v)
 				x1.PredictiveTracking = v
 				save_settings()
-			end, "Predicts player movement to smooth out parts when targeting them.")
+			end, "Leads a moving target.")
 
 			es(ac, "Prediction Factor", 0, 500, x1.PredictionFactor or 150, function(v)
 				x1.PredictionFactor = v
 				save_settings()
-			end, false, "How far ahead the script predicts the target's movement.")
+			end, false)
 
 			eh(ac, "Physics")
 
 			es(ac, "Damping", 0, 5, x1.Damping, function(v)
 				x1.Damping = v
 				save_settings()
-			end, false, "Slows recovery toward the target without slowing its orbit. Higher values settle more gently. Launch and impact modes use their own motion.")
+			end, false, "Higher settles more gently.")
 		
 			es(ac, "Integral Gain", 0, 10, x1.Ki, function(v)
 				x1.Ki = v
 				save_settings()
-			end, false, "Helps parts reach their exact target position faster (fixes sagging).")
+			end, false, "Raise it if parts sag.")
 		
 			es(ac, "Max Speed", 50, 2000, x1.MaxSpeed or 500, function(v)
 				x1.MaxSpeed = v
 				save_settings()
-			end, false, "Caps the maximum velocity of all parts to prevent them from flinging.")
+			end, false)
 		
 			es(ac, "Angular Damp", 0, 1, x1.AngularDamping or 0.5, function(v)
 				x1.AngularDamping = v
 				save_settings()
-			end, false, "Stops parts from spinning uncontrollably on their own axis.")
+			end, false, "Reduces part spin.")
 		
 			es(ac, "Vert Stiffness", 0.1, 5, x1.VerticalStiffness or 1.0, function(v)
 				x1.VerticalStiffness = v
 				save_settings()
-			end, false, "Multiplies vertical pull to fight Roblox's gravity. Use 1.0 for normal.")
+			end, false, "1 is normal.")
 
 			eh(ac, "Formation")
 
 			es(ac, "Time Scale", -3, 3, x1.TimeScale or 1.0, function(v)
 				x1.TimeScale = v
 				save_settings()
-			end, false, "Speed of the shape's own motion. 1 is normal, 0 freezes the pattern where it is, below 0 runs it backwards.")
+			end, false, "0 freezes the pattern, below 0 reverses it.")
 
 			cycle_btn(ac, "Slot Order", SLOT_MODES, function()
 				return x1.SlotMode or "Claim"
 			end, function(v)
 				x1.SlotMode = v
-			end, "Which part goes where. Claim is the order they were grabbed in; the rest sort the formation so the biggest, nearest or a shuffled part lands in slot 1. Re-sorted when the population changes or you press Re-roll Layout, not continuously.")
+			end, "Which parts take the first places.")
 
 			eb(ac, "Re-roll Layout", function()
 				local x4 = context.x4
@@ -945,12 +945,11 @@ return function(context)
 				save_settings()
 				adv_notify("Formation", n .. " parts re-seeded", 2)
 			end)
-			sub_label(ac, "Scatters the current shape again without dropping the parts, and re-orders Shuffle.")
 
 			et(ac, "Shape Blend", x1.BlendEnabled, function(v)
 				x1.BlendEnabled = v
 				save_settings()
-			end, "Runs a second shape alongside the selected one and mixes the two.")
+			end, "Mixes in a second shape.")
 
 			local blend_box
 			blend_box = etb(ac, "Blend Shape", x1.BlendShape or "", function(v)
@@ -968,17 +967,17 @@ return function(context)
 					blend_box.Text = x1.BlendShape or ""
 				end
 				save_settings()
-			end, "The second shape. Type any part of its name.")
+			end, "Type part of a shape's name.")
 
 			es(ac, "Blend Weight", 0, 100, x1.BlendWeight or 0, function(v)
 				x1.BlendWeight = v
 				save_settings()
-			end, true, "0 is all the selected shape, 100 is all the blend shape.")
+			end, true, "100 is all blend shape.")
 
 			es(ac, "Blend Stagger", 0, 100, x1.BlendStagger or 0, function(v)
 				x1.BlendStagger = v
 				save_settings()
-			end, true, "Spreads the mix across the formation so it converts part by part. Needs Slot Order set to something other than Claim.")
+			end, true, "Converts part by part. Needs a Slot Order other than Claim.")
 
 			eh(ac, "Preview")
 
@@ -993,17 +992,17 @@ return function(context)
 					end
 				end
 				save_settings()
-			end, "Shows where the shape would put parts, using markers instead of parts. Works with nothing claimed.")
+			end, "Shows the shape with markers, no parts needed.")
 
 			es(ac, "Ghost Count", 4, 200, x1.PreviewCount or 40, function(v)
 				x1.PreviewCount = v
 				save_settings()
-			end, true, "How many preview markers to draw.")
+			end, true)
 
 			et(ac, "Deviation Readout", x1.PreviewDeviation, function(v)
 				x1.PreviewDeviation = v
 				save_settings()
-			end, "Adds the average and worst distance between a part and the target it was given to the status HUD.")
+			end, "Average and worst distance from target, on the HUD.")
 
 			eh(ac, "Interface")
 
@@ -1015,19 +1014,19 @@ return function(context)
 				-- dialogs are siblings and used to be missed or overwritten.
 				apply_ui_scale()
 				save_settings()
-			end, false, "Scales the entire interface. 1.0 is default.")
+			end, false)
 
 			eh(ac, "Claiming")
 
 			et(ac, "Aggressive Claiming", x1.AggressiveClaim, function(v)
 				x1.AggressiveClaim = v
 				save_settings()
-			end, "WARNING: Spams CFrames into your character to forcefully steal Network Ownership from other scripts.")
+			end, "Moves your character rapidly to take parts from others.")
 		
 			et(ac, "Void Protection", x1.VoidProtection, function(v)
 				x1.VoidProtection = v
 				save_settings()
-			end, "Automatically ignores targets that fall into the void to prevent your parts from being destroyed.")
+			end, "Ignores targets that fall into the void.")
 
 			-- A rule change has to act on the formation in front of you, not only on the
 			-- next claim, or editing one looks like it did nothing at all.
@@ -1045,28 +1044,28 @@ return function(context)
 			es(ac, "Target Parts", 0, 5000, x1.TargetParts or 0, function(v)
 				x1.TargetParts = v
 				save_settings()
-			end, true, "Holds the formation at this many parts, releasing the surplus. 0 is no limit.")
+			end, true, "0 is no limit.")
 
 			cycle_btn(ac, "Surplus Rule", SURPLUS_RULES, function()
 				return x1.SurplusRule or "Farthest"
 			end, function(v)
 				x1.SurplusRule = v
-			end, "Which parts go when there are more than Target Parts. Parts held by Part Control are never released this way.")
+			end, "Which parts to let go over the limit.")
 
 			es(ac, "Min Part Size", 0, 200, x1.RuleMinSize or 0, function(v)
 				x1.RuleMinSize = v
 				rules_changed()
-			end, false, "Ignores parts whose longest side is under this many studs. 0 is off.")
+			end, false, "Longest side, in studs. 0 is off.")
 
 			es(ac, "Max Part Size", 0, 500, x1.RuleMaxSize or 0, function(v)
 				x1.RuleMaxSize = v
 				rules_changed()
-			end, false, "Ignores parts whose longest side is over this many studs. 0 is off.")
+			end, false, "Longest side, in studs. 0 is off.")
 
 			es(ac, "Claim Radius", 0, 2000, x1.RuleClaimRadius or 0, function(v)
 				x1.RuleClaimRadius = v
 				save_settings()
-			end, false, "Only claims parts within this many studs of the core, and picks up others once they come into range. Held parts stay held. 0 is off.")
+			end, false, "Studs from the core. Held parts stay held. 0 is off.")
 
 			etb(ac, "Name Filter", x1.RuleName or "", function(v)
 				x1.RuleName = tostring(v or "")
@@ -1110,25 +1109,25 @@ return function(context)
 				x1.Perf_DisableShadows = v
 				ApplyPerfShadows(v)
 				save_settings()
-			end, "Turns off all game shadows to boost your FPS significantly.")
+			end)
 		
 			et(ac, "Disable Post-FX", x1.Perf_DisablePostFX, function(v)
 				x1.Perf_DisablePostFX = v
 				ApplyPerfPostFX(v)
 				save_settings()
-			end, "Disables Bloom, Blur, SunRays, and ColorCorrection to save performance.")
+			end)
 		
 			et(ac, "Potato Materials", x1.Perf_PotatoMaterials, function(v)
 				x1.Perf_PotatoMaterials = v
 				ApplyPerfMaterials(v)
 				save_settings()
-			end, "Forces all parts in the game to use SmoothPlastic to lower rendering load.")
+			end, "Makes every part smooth plastic.")
 		
 			et(ac, "Hide Particles", x1.Perf_HideParticles, function(v)
 				x1.Perf_HideParticles = v
 				ApplyPerfParticles(v)
 				save_settings()
-			end, "Hides fire, smoke, beams, trails, and particle emitters.")
+			end)
 
 			-- x1.FPSCap has a default, is saved, and is applied by main.lua at launch --
 			-- but only the *mobile* Advanced panel ever wrote it, so on desktop the value
@@ -1138,7 +1137,7 @@ return function(context)
 					x1.FPSCap = v
 					setfpscap(v)
 					save_settings()
-				end, true, "Caps your max FPS. 0 means uncapped.")
+				end, true)
 			end
 
 			ApplyPerfShadows(x1.Perf_DisableShadows)
@@ -1182,6 +1181,7 @@ return function(context)
 			-- Last, once every row exists: this is what keeps each control under its own
 			-- heading instead of sorted by class name. See order_children.
 			order_children(ac, acl)
+			UI_elements.fold(ac)
 		end
 		populate_advanced()
 		x5.refresh_advanced = populate_advanced
@@ -1462,7 +1462,7 @@ return function(context)
 		count_lbl.BackgroundTransparency = 1
 		count_lbl.Size = UDim2.new(1, 0, 0, 20)
 		count_lbl.Text = "Selected: 0  ·  Overridden: 0"
-		count_lbl.TextColor3 = Color3.fromRGB(255, 170, 0)
+		count_lbl.TextColor3 = Color3.fromRGB(255, 255, 255)
 		count_lbl.Font = Enum.Font.GothamBold
 		count_lbl.TextSize = 12
 		count_lbl.TextXAlignment = 0
@@ -1713,7 +1713,7 @@ return function(context)
 			hl.BackgroundTransparency = 1
 			hl.Position = UDim2.new(0, 12, 0, 0)
 			hl.Size = UDim2.new(0.5, 0, 1, 0)
-			hl.Text = title:upper()
+			hl.Text = title
 			hl.TextColor3 = Color3.fromRGB(200, 200, 210)
 			hl.Font = Enum.Font.GothamBold
 			hl.TextSize = 11
@@ -1724,7 +1724,7 @@ return function(context)
 			vl.Position = UDim2.new(0.5, 0, 0, 0)
 			vl.Size = UDim2.new(0.5, -30, 1, 0)
 			vl.Text = ""
-			vl.TextColor3 = Color3.fromRGB(0, 255, 200)
+			vl.TextColor3 = Color3.fromRGB(150, 150, 160)
 			vl.Font = Enum.Font.GothamMedium
 			vl.TextSize = 11
 			vl.TextXAlignment = Enum.TextXAlignment.Right
@@ -2000,26 +2000,26 @@ return function(context)
 				x6.pc_set_ride(v)
 			end
 			save_settings()
-		end, "Makes selected parts solid and standable.")
+		end, "Makes selected parts solid.")
 
 		pc_toggle("PartCtlSurfaceSnap", pcc, "Surface Snap", x1.PartCtlSurfaceSnap ~= false, function(v)
 			x1.PartCtlSurfaceSnap = v
 			save_settings()
-		end, "Drops a dragged part onto whatever you point at. Off slides it along a fixed distance from the camera, which is what a drag used to do.")
+		end, "Drops dragged parts onto surfaces.")
 
 		pc_slider("PartCtlGridSnap", pcc, "Grid Snap", 0, 16, tonumber(x1.PartCtlGridSnap) or 0, function(v)
 			x1.PartCtlGridSnap = v
-		end, false, "Rounds a drag onto a stud grid. 0 is off.")
+		end, false, "In studs. 0 is off.")
 
 		pc_toggle("PartCtlMultiSelect", pcc, "Multi-Select (Click)", x1.PartCtlMultiSelect == true, function(v)
 			x1.PartCtlMultiSelect = v
 			save_settings()
-		end, "Adds to the selection on every click, without holding Shift.")
+		end, "Adds to the selection without Shift.")
 
 		pc_toggle("PartCtlEnabled", pcc, "Stay Armed When Closed", x1.PartCtlEnabled == true, function(v)
 			x1.PartCtlEnabled = v
 			save_settings()
-		end, "Keeps click-to-select and drag working after this panel is closed.")
+		end)
 
 		-- Unhooks itself once the panel is gone. The hook is held by x6, which
 		-- outlives a UI teardown, so a rebuilt panel would otherwise leave the old
@@ -2051,21 +2051,27 @@ return function(context)
 		x6.pc_on_change = refresh_partctl
 
 
-		local kb_btn = eb(c, "Keybinds", function()
+		local tools = Instance.new("Frame", c)
+		tools.Name = "Tools"
+		tools.BackgroundTransparency = 1
+		tools.Size = UDim2.new(1, 0, 0, 76)
+		local tools_grid = Instance.new("UIGridLayout", tools)
+		tools_grid.CellPadding = UDim2.new(0, 8, 0, 8)
+		tools_grid.CellSize = UDim2.new(0.5, -4, 0, 34)
+		tools_grid.SortOrder = Enum.SortOrder.LayoutOrder
+		local kb_btn = eb(tools, "Keybinds", function()
 			local opening = not km.Visible
 			open_side_panel(km, opening)
 			if opening then
 				populate_keybinds(ksearch.Text)
 			end
 		end)
-		kb_btn.Size = UDim2.new(1, 0, 0, 36)
 
-		local ab = eb(c, "Advanced Settings", function()
+		local ab = eb(tools, "Advanced", function()
 			open_side_panel(am, not am.Visible)
 		end)
-		ab.Size = UDim2.new(1, 0, 0, 36)
 
-		local pcb = eb(c, "Part Control", function()
+		local pcb = eb(tools, "Part Control", function()
 			local opening = not pcm.Visible
 			open_side_panel(pcm, opening)
 			-- Arming follows the panel, the same way the Sculptor's handlers follow
@@ -2076,9 +2082,8 @@ return function(context)
 				x5.refresh_partctl()
 			end
 		end)
-		pcb.Size = UDim2.new(1, 0, 0, 36)
 
-		local ai_btn = eb(c, "PROJECT UAI", function()
+		local ai_btn = eb(tools, "PROJECT UAI", function()
 			if ai_loading then return end
 			ai_loading = true
 			local ok, err = pcall(function()
@@ -2094,7 +2099,11 @@ return function(context)
 				end)
 			end
 		end)
-		ai_btn.Size = UDim2.new(1, 0, 0, 36)
+
+		kb_btn.LayoutOrder = 1
+		ab.LayoutOrder = 2
+		pcb.LayoutOrder = 3
+		ai_btn.LayoutOrder = 4
 
 		local mode_f = Instance.new("Frame", c)
 		mode_f.BackgroundTransparency = 1
@@ -2102,7 +2111,7 @@ return function(context)
 		local db = Instance.new("TextButton", mode_f)
 		db.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
 		db.Size = UDim2.new(1, 0, 1, 0)
-		db.Text = "  " .. x1.k6:upper()
+		db.Text = "  " .. x1.k6
 		db.TextColor3 = Color3.fromRGB(255, 255, 255)
 		db.Font = Enum.Font.GothamBold
 		db.TextSize = 13
@@ -2171,6 +2180,8 @@ return function(context)
 		local scl = Instance.new("UIListLayout", sc)
 		scl.Padding = UDim.new(0, 8)
 		scl.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		order_children(c, l)
+
 		local function f1()
 			if x6.f1_connections then
 				for _, conn in ipairs(x6.f1_connections) do
@@ -2190,64 +2201,6 @@ return function(context)
 			scl.HorizontalAlignment = Enum.HorizontalAlignment.Center
 			local s = x1.S[x1.k6] or {}
 
-			et(gsc, "Simplified Interface", x1.SimpleMode, function(v)
-				x1.SimpleMode = v
-				save_settings()
-				f1()
-			end)
-
-			et(gsc, "Show Status HUD", x1.ShowHUD ~= false, function(v)
-				x1.ShowHUD = v
-				if hud then hud.Visible = v end
-				save_settings()
-			end)
-
-			et(gsc, "Preserve Collisions", x1.PreserveCollisions, function(v)
-				x1.PreserveCollisions = v
-				x6.refresh_collisions()
-				save_settings()
-			end)
-
-			et(gsc, "Anchor to Self", x1.AnchorSelf, function(v)
-				x1.AnchorSelf = v
-				if v then
-					x1.PI_All = false
-					table.clear(x1.Targets)
-					x1.TgtActive = false
-					f1()
-				end
-				save_settings()
-			end)
-
-			if not x1.SimpleMode then
-				et(gsc, "Anti-Fling", x1.AntiFling, function(v)
-					x1.AntiFling = v
-					save_settings()
-				end)
-				et(gsc, "Force Smooth (Lags)", x1["Force Smooth (Lags)"], function(v)
-					x1["Force Smooth (Lags)"] = v
-					save_settings()
-				end, "Updates every part every frame without smoothing delays. Your Damping setting still applies.")
-				et(gsc, "Max Fidelity (Every Frame)", x1.MaxFidelity, function(v)
-					x1.MaxFidelity = v
-					save_settings()
-				end, "Force Smooth, plus no part skipping, no distance culling, no cached ownership and no strided shape layout. The heaviest option there is.")
-				et(gsc, "Realistic Liftoff", x1["Realistic Liftoff"], function(v)
-					x1["Realistic Liftoff"] = v
-					save_settings()
-				end)
-				et(gsc, "Hide Core While Paused", x1.HideCoreOnPause == true, function(v)
-					x1.HideCoreOnPause = v
-					-- Repaint immediately: the toggle is usually flipped while already
-					-- paused, and nothing else would touch the marker until the next
-					-- pause or disable.
-					if context.x4 and context.x4.refresh_core_visual then
-						context.x4.refresh_core_visual()
-					end
-					save_settings()
-				end, "Hides the core marker while paused. It stays draggable, like it does while disabled.")
-			end
-
 			x6.disable_btn = et(gsc, "Disable Gravity", x1.Disabled, function(v)
 				-- System owns the switch: parts get their collision back and stop
 				-- being driven while disabled, and both are undone on enable. Doing
@@ -2259,19 +2212,6 @@ return function(context)
 				end
 				save_settings()
 			end)
-
-			if not x1.SimpleMode then
-				et(gsc, "Target Everyone", x1.PI_All, function(v)
-					x1.PI_All = v
-					if v then
-						x1.AnchorSelf = false
-						table.clear(x1.Targets)
-						x1.TgtActive = false
-						f1()
-					end
-					save_settings()
-				end)
-			end
 
 			local l_btn = Instance.new("TextButton", gsc)
 			l_btn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
@@ -2356,7 +2296,7 @@ return function(context)
 			local tdb = Instance.new("TextButton", gsc)
 			tdb.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
 			tdb.Size = UDim2.new(1, 0, 0, 38)
-			tdb.Text = "  " .. tn:upper()
+			tdb.Text = "  " .. tn
 			tdb.TextColor3 = Color3.fromRGB(255, 255, 255)
 			tdb.Font = Enum.Font.GothamBold
 			tdb.TextSize = 12
@@ -2394,7 +2334,7 @@ return function(context)
 					end
 				end
 				if tdb and tdb.Parent then
-					tdb.Text = "  " .. label:upper()
+					tdb.Text = "  " .. label
 				end
 			end
 
@@ -2592,14 +2532,89 @@ return function(context)
 				end
 			end)
 
+			-- The switch and the target stay in reach; the rest folds away.
+			eh(gsc, "Targeting")
+			et(gsc, "Anchor to Self", x1.AnchorSelf, function(v)
+				x1.AnchorSelf = v
+				if v then
+					x1.PI_All = false
+					table.clear(x1.Targets)
+					x1.TgtActive = false
+					f1()
+				end
+				save_settings()
+			end)
+			if not x1.SimpleMode then
+				et(gsc, "Target Everyone", x1.PI_All, function(v)
+					x1.PI_All = v
+					if v then
+						x1.AnchorSelf = false
+						table.clear(x1.Targets)
+						x1.TgtActive = false
+						f1()
+					end
+					save_settings()
+				end)
+			end
+			eh(gsc, "Motion")
+			et(gsc, "Preserve Collisions", x1.PreserveCollisions, function(v)
+				x1.PreserveCollisions = v
+				x6.refresh_collisions()
+				save_settings()
+			end)
+			if not x1.SimpleMode then
+				et(gsc, "Anti-Fling", x1.AntiFling, function(v)
+					x1.AntiFling = v
+					save_settings()
+				end)
+				et(gsc, "Realistic Liftoff", x1["Realistic Liftoff"], function(v)
+					x1["Realistic Liftoff"] = v
+					save_settings()
+				end)
+				et(gsc, "Force Smooth (Lags)", x1["Force Smooth (Lags)"], function(v)
+					x1["Force Smooth (Lags)"] = v
+					save_settings()
+				end)
+				et(gsc, "Max Fidelity (Every Frame)", x1.MaxFidelity, function(v)
+					x1.MaxFidelity = v
+					save_settings()
+				end, "The heaviest option.")
+			end
+			eh(gsc, "Interface")
+			et(gsc, "Simplified Interface", x1.SimpleMode, function(v)
+				x1.SimpleMode = v
+				save_settings()
+				f1()
+			end)
+			et(gsc, "Show Status HUD", x1.ShowHUD ~= false, function(v)
+				x1.ShowHUD = v
+				if hud then hud.Visible = v end
+				save_settings()
+			end)
+			if not x1.SimpleMode then
+				et(gsc, "Hide Core While Paused", x1.HideCoreOnPause == true, function(v)
+					x1.HideCoreOnPause = v
+					-- Repaint immediately: the toggle is usually flipped while already
+					-- paused, and nothing else would touch the marker until the next
+					-- pause or disable.
+					if context.x4 and context.x4.refresh_core_visual then
+						context.x4.refresh_core_visual()
+					end
+					save_settings()
+				end)
+			end
+			order_children(gsc, gscl)
+			UI_elements.fold(gsc)
+
 			if not x1.SimpleMode then
 				local shape_name = x1.k6
 				local shape_mod = get_shape(shape_name)
 				if x6.torn_down then return end
 				if shape_mod and shape_mod.Controls then
+					if #shape_mod.Controls > 0 then eh(sc, shape_name) end
 					for _, ctrl in ipairs(shape_mod.Controls) do
 						local current_val = s[ctrl.Key]
-						local p_frame = ctrl.Parent == "gsc" and gsc or sc
+						local p_frame = sc
 						if ctrl.Type == "Button" then
 							local button = eb(p_frame, ctrl.Name, function()
 								if x6.torn_down or x1.k6 ~= shape_name then return end
@@ -2660,27 +2675,28 @@ return function(context)
 			end
 
 			local reset_btn = Instance.new("TextButton", sc)
-			reset_btn.BackgroundColor3 = Color3.fromRGB(180, 40, 40)
+			reset_btn.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
 			reset_btn.Size = UDim2.new(1, 0, 0, 40)
-			reset_btn.Text = "⚠ RESET ALL SETTINGS"
-			reset_btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-			reset_btn.Font = Enum.Font.GothamBold
+			reset_btn.Text = "Reset All Settings"
+			reset_btn.TextColor3 = Color3.fromRGB(220, 100, 100)
+			reset_btn.Font = Enum.Font.GothamMedium
 			reset_btn.TextSize = 13
 			reset_btn.AutoButtonColor = false
 			Instance.new("UICorner", reset_btn).CornerRadius = UDim.new(0, 6)
 			local reset_stroke = Instance.new("UIStroke", reset_btn)
-			reset_stroke.Color = Color3.fromRGB(255, 80, 80)
+			reset_stroke.Color = Color3.fromRGB(40, 40, 45)
 			reset_stroke.Thickness = 1
 
 			row_hover(
 				reset_btn,
-				Color3.fromRGB(180, 40, 40),
-				Color3.fromRGB(220, 50, 50),
+				Color3.fromRGB(25, 25, 30),
+				Color3.fromRGB(60, 28, 30),
 				reset_stroke,
-				Color3.fromRGB(255, 80, 80),
-				Color3.fromRGB(255, 120, 120)
+				Color3.fromRGB(40, 40, 45),
+				Color3.fromRGB(120, 40, 40)
 			)
 			UI_elements.press(reset_btn)
+			order_children(sc, scl)
 
 			reset_btn.MouseButton1Click:Connect(function()
 				if x6.reset_confirm then
@@ -2979,7 +2995,7 @@ return function(context)
 					local x4 = context.x4
 					if x4 and x4.switch_shape then
 						if x4.switch_shape(mn) and db then
-							db.Text = "  " .. mn:upper()
+							db.Text = "  " .. mn
 						end
 					else
 						-- fallback before System is up
@@ -2999,7 +3015,7 @@ return function(context)
 								d.integral = Vector3.zero
 							end
 							if db then
-								db.Text = "  " .. mn:upper()
+								db.Text = "  " .. mn
 							end
 							save_settings()
 							if x5.up then
@@ -3027,7 +3043,7 @@ return function(context)
 		-- the highlighted row cannot fall out of step with x1.k6.
 		function x5.sync_shape(name)
 			if db then
-				db.Text = "  " .. tostring(name):upper()
+				db.Text = "  " .. tostring(name)
 			end
 			if dlst_container and dlst_container.Visible then
 				populate_modes(msb.Text)
@@ -3042,10 +3058,10 @@ return function(context)
 		-- All four through circle_btn, so they carry a glyph and the same hover/press
 		-- feedback as everything else. Minimize and close were both blank circles before,
 		-- told apart only by colour.
-		local minb = circle_btn(h, Color3.fromRGB(60, 200, 100), "–", 16)
+		local minb = circle_btn(h, Color3.fromRGB(38, 38, 44), "–", 16)
 		minb.Position = UDim2.new(1, -60, 0.5, -10)
 
-		local dcb = circle_btn(h, Color3.fromRGB(88, 101, 242), "D", 11)
+		local dcb = circle_btn(h, Color3.fromRGB(38, 38, 44), "D", 11)
 		dcb.Position = UDim2.new(1, -120, 0.5, -10)
 		dcb.MouseButton1Click:Connect(function()
 			if collapsed then return end
@@ -3061,7 +3077,7 @@ return function(context)
 			end)
 		end)
 
-		local tutb = circle_btn(h, Color3.fromRGB(50, 150, 200), "?", 14)
+		local tutb = circle_btn(h, Color3.fromRGB(38, 38, 44), "?", 14)
 		tutb.Position = UDim2.new(1, -90, 0.5, -10)
 
 		local tut_container = Instance.new("CanvasGroup", sg)
@@ -3091,7 +3107,7 @@ return function(context)
 		tut_title.TextSize = 14
 		tut_title.TextXAlignment = 0
 
-		local tut_close = circle_btn(tut_header, Color3.fromRGB(200, 60, 60), "×", 14)
+		local tut_close = circle_btn(tut_header, Color3.fromRGB(38, 38, 44), "×", 14)
 		tut_close.Position = UDim2.new(1, -30, 0.5, -10)
 		tut_close.MouseButton1Click:Connect(function()
 			toggle_window(tut_container, false)
@@ -3135,7 +3151,7 @@ return function(context)
 				"• Part Control: click a held part to select it (selecting alone changes nothing), drag it "
 					.. "to place it, then pick Pin, Manual or Assign Shape. The box colour is the mode.",
 				"• Sculptor: choose it as the shape to arrange parts by hand with box-select and drag.",
-				"• Advanced Settings holds the global physics limits, the FPS cap and the performance "
+				"• Advanced holds the global physics limits, the FPS cap and the performance "
 					.. "switches.",
 			}, "\n\n")
 		end
@@ -3151,7 +3167,7 @@ return function(context)
 			toggle_window(tut_container, opening)
 		end)
 
-		local closeb = circle_btn(h, Color3.fromRGB(200, 60, 60), "×", 14)
+		local closeb = circle_btn(h, Color3.fromRGB(38, 38, 44), "×", 14)
 		closeb.Name = "UnloadProjectGravity"
 		closeb.Position = UDim2.new(1, -30, 0.5, -10)
 

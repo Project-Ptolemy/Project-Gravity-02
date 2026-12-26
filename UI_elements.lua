@@ -380,7 +380,7 @@ return function(context)
 		b.Size = UDim2.new(1, 0, 0, 32)
 		b.AutoButtonColor = false
 		b.Text = t
-		b.TextColor3 = Color3.fromRGB(0, 255, 200)
+		b.TextColor3 = Color3.fromRGB(220, 220, 220)
 		b.Font = Enum.Font.GothamMedium
 		b.TextSize = 11
 		Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
@@ -635,13 +635,50 @@ return function(context)
 
 	function M.h(p, t)
 		local l = Instance.new("TextLabel", p)
+		l.Name = "SectionHeader"
 		l.BackgroundTransparency = 1
 		l.Size = UDim2.new(1, 0, 0, 24)
-		l.Text = t:upper()
-		l.TextColor3 = Color3.fromRGB(100, 100, 110)
+		l.Text = t
+		l.TextColor3 = Color3.fromRGB(230, 230, 235)
 		l.Font = Enum.Font.GothamBold
-		l.TextSize = 10
+		l.TextSize = 12
 		l.TextXAlignment = Enum.TextXAlignment.Left
+		return l
+	end
+
+	-- Folds a built list under its section headers. Rows stay direct children of the
+	-- list, so ordering is untouched, and which sections are open survives a rebuild.
+	-- Rows above the first header are always shown.
+	local open_sections = {}
+	function M.fold(container)
+		local section
+		for _, child in ipairs(container:GetChildren()) do
+			if child.Name == "SectionHeader" then
+				local key, rows = container.Name .. "/" .. child.Text, {}
+				local mark = Instance.new("TextLabel", child)
+				mark.BackgroundTransparency = 1
+				mark.Position = UDim2.new(1, -20, 0, 0)
+				mark.Size = UDim2.new(0, 20, 1, 0)
+				mark.TextColor3 = Color3.fromRGB(150, 150, 160)
+				mark.Font = Enum.Font.GothamMedium
+				mark.TextSize = 16
+				mark.TextXAlignment = Enum.TextXAlignment.Right
+				mark.Text = open_sections[key] and "–" or "+"
+				local hit = Instance.new("TextButton", child)
+				hit.BackgroundTransparency = 1
+				hit.Size = UDim2.new(1, 0, 1, 0)
+				hit.Text = ""
+				hit.MouseButton1Click:Connect(function()
+					open_sections[key] = not open_sections[key]
+					mark.Text = open_sections[key] and "–" or "+"
+					for _, row in ipairs(rows) do row.Visible = open_sections[key] end
+				end)
+				section = { key = key, rows = rows }
+			elseif section and child.ClassName:sub(1, 2) ~= "UI" then
+				section.rows[#section.rows + 1] = child
+				child.Visible = open_sections[section.key] == true
+			end
+		end
 	end
 
 	return M
