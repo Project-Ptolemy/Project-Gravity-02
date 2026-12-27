@@ -1,9 +1,9 @@
 # Twelve moving disasters
 
-**Tsunami and Killer follow the sketches in recommendations.** Ten more formations
+**Tsunami and Killer follow [the original sketches](media/sketches/).** Ten more formations
 join them in the desktop and mobile shape selectors, bringing the active catalog
-to 87 at their introduction. The [thirty vast formations](VAST.md) expand it to
-117. These are large moving arrangements of the mixed bricks, beams and panels
+to 87 at their introduction. The [thirty vast formations](VAST.md) expanded it to
+117, and the [server-wide shapes](SERVER.md) to 131. These are large moving arrangements of the mixed bricks, beams and panels
 available in Natural Disaster Survival.
 
 Each has seven controls. Move the existing core to position the action; the shape
@@ -31,14 +31,14 @@ These clips execute the actual modules with 512 irregular pieces per formation,
 Materials and piece orientations are illustrative. These are offline trajectories,
 not Roblox recordings or collision simulations.
 
-![Breakers and hunters](disasters/motion-01.gif)
+![Breakers and hunters](media/disasters/motion-01.gif)
 
-![Map-scale disasters](disasters/motion-02.gif)
+![Map-scale disasters](media/disasters/motion-02.gif)
 
-[All twelve at 512 pieces](disasters/gallery.png) ·
-[Sparse preview at 160 pieces](disasters/gallery-sparse.png) ·
-[Four snapshots of the hunters](disasters/contact-01.png) ·
-[Four snapshots of the disasters](disasters/contact-02.png)
+[All twelve at 512 pieces](media/disasters/gallery.png) ·
+[Sparse preview at 160 pieces](media/disasters/gallery-sparse.png) ·
+[Four snapshots of the hunters](media/disasters/contact-01.png) ·
+[Four snapshots of the disasters](media/disasters/contact-02.png)
 
 ## Using them with disaster debris
 
@@ -75,5 +75,5 @@ python tools/preview_disasters.py
 ```
 
 The renderer requires Lune 0.10+ and Pillow. It records per-shape settings, source
-fingerprints and motion statistics in [manifest.json](disasters/manifest.json).
+fingerprints and motion statistics in [manifest.json](media/disasters/manifest.json).
 Live Roblox physics and network ownership require checking in a game session.

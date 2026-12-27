@@ -1,8 +1,8 @@
 """Render real shape trajectories as uneven debris, without a Roblox session.
 
 Requires Lune 0.10+ and Pillow. Run from the repository root:
-  python tools/preview_shapes.py --parts 768 --output docs/shape-gallery.png
-  python tools/preview_shapes.py --all --frames 72 --duration 6 --output docs/motion
+  python tools/preview_shapes.py --parts 768 --output docs/media/formations/shape-gallery.png
+  python tools/preview_shapes.py --all --frames 72 --duration 6 --output docs/media/motion
   python tools/preview_shapes.py --shape "Ghost Galleon" --frames 60 --output ship.gif
 Use --lune PATH or the LUNE environment variable if Lune is not on PATH.
 """
@@ -266,7 +266,7 @@ def write_gallery_index(directory, entries, args):
              "Mugen Train and Dragons Teeth follow a recorded core trail; Meteor Hammer and Mochi follow a swinging core. "
              "Drop is reselected every 2.5 seconds, then released into a gravity-and-floor fixture. "
              "Ymir and Orochi probe a synthetic room with a doorway. Review shapes remain in `shapes-onreview/`.", "",
-             "[New formations and math changes](../FORMATIONS.md) · [Gallery contact sheet](contact-sheet.png)", ""]
+             "[New formations and math changes](../../FORMATIONS.md) · [Gallery contact sheet](contact-sheet.png)", ""]
     manifest = dict(runtime=args.runtime_version, frames=args.frames, duration=args.duration,
                     parts=args.parts, mode=args.mode, cell=args.cell, time=args.time,
                     simulation_hz=60, sample_stride=1, groups=[])
@@ -289,7 +289,7 @@ def write_gallery_index(directory, entries, args):
         lines.append("")
         manifest["groups"].append(dict(title=title, gif=path.name, shapes=records))
     lines.extend(["## Rebuild", "", "Install [Lune](https://github.com/lune-org/lune) and Pillow, then run from the repository root:", "", "```powershell",
-                  f"python tools/preview_shapes.py --all --parts {args.parts} --cell {args.cell} --frames {args.frames} --duration {args.duration:g} --output docs/motion",
+                  f"python tools/preview_shapes.py --all --parts {args.parts} --cell {args.cell} --frames {args.frames} --duration {args.duration:g} --output docs/media/motion",
                   "```", "", "Use `--lune PATH` if needed. `--no-cache` resamples; `--no-fixtures` disables scripted interactions. "
                   "Per-shape settings, source fingerprints and motion checks are in [manifest.json](manifest.json).", ""])
     (directory / "index.md").write_text("\n".join(lines), encoding="utf-8")
@@ -335,7 +335,7 @@ def main():
     parser.add_argument("--no-cache", action="store_true")
     args = parser.parse_args()
     args.frames = args.frames if args.frames is not None else (72 if args.all else 1)
-    args.output = (args.output or ROOT / "docs" / ("motion" if args.all else "shape-preview.png")).resolve()
+    args.output = (args.output or ROOT / "docs/media" / ("motion" if args.all else "shape-preview.png")).resolve()
     if not 1 <= args.parts <= 10000 or args.cell < 240:
         parser.error("parts must be 1..10000 and cell must be at least 240")
     if not 1 <= args.frames <= 120 or not math.isfinite(args.duration) or not math.isfinite(args.time) or args.duration <= 0 or args.time < 0:
@@ -388,7 +388,7 @@ def main():
             review = Image.new("RGB", (576 * 3, 430), BACKGROUND)
             for i, frame in enumerate((images[0], images[len(images) // 2], images[-1])):
                 review.paste(frame.resize((576, 430), Image.Resampling.LANCZOS), (i * 576, 0))
-            review_dir = ROOT / "docs/.motion-review"
+            review_dir = ROOT / "docs/media/.motion-review"
             review_dir.mkdir(parents=True, exist_ok=True)
             review.save(review_dir / f"review-{index:02d}.png")
             metadata = {name: {**{k: v for k, v in data[name].items() if k not in ("frames", "sizes", "labels", "centers")},

@@ -6,7 +6,9 @@ function M.f2(p, cen, d, t, c, x1, x6, x9)
 	local md = "Tesseract"
 	local size, outer_size, s = (c.k11 or 40), (c.k12 or 80), (c.k13 or 10) * x9.c2
 			if not d.v1 then
-				d.v1 = math.random(0, 31)
+				d.v1 = ((d.slot or d.id or 1) - 1) % 32
+				-- Spread the parts sharing an edge along it instead of stacking them.
+				d.v2 = (math.floor(((d.slot or d.id or 1) - 1) / 32) * 0.6180339887498949) % 1 * math.pi * 2
 			end
 			local dt = t - (d.last_t or t)
 			d.last_t = t
@@ -35,7 +37,7 @@ function M.f2(p, cen, d, t, c, x1, x6, x9)
 			local to = { from[1], from[2], from[3], from[4] }
 			to[direction] = 1
 
-			local lerp = (math.sin(d.phase + d.v1) + 1) / 2
+			local lerp = (math.sin(d.phase + d.v1 + (d.v2 or 0)) + 1) / 2
 			local lx = from[1] + (to[1] - from[1]) * lerp
 			local ly = from[2] + (to[2] - from[2]) * lerp
 			local lz = from[3] + (to[3] - from[3]) * lerp

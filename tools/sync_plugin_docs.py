@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-SITE = ROOT / "docs" / "plugins"
+SITE = ROOT / "guide"
 
 
 def main():

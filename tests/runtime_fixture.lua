@@ -29,11 +29,15 @@ end
 
 local factory = Instance.new
 local children_by_parent = {}
+-- GetChildren answers in the order children were parented, as Roblox does.
+local parented, joined = {}, 0
 local function reparent(inst, previous, parent)
 	if previous and children_by_parent[previous] then children_by_parent[previous][inst] = nil end
 	if parent then
 		children_by_parent[parent] = children_by_parent[parent] or {}
 		children_by_parent[parent][inst] = inst.Name
+		joined = joined + 1
+		parented[inst] = joined
 	end
 end
 Instance.new = function(class, parent)
@@ -84,6 +88,7 @@ Instance.new = function(class, parent)
 	rawset(inst, "GetChildren", function(self)
 		local children = {}
 		for child in pairs(children_by_parent[self] or {}) do children[#children + 1] = child end
+		table.sort(children, function(a, b) return parented[a] < parented[b] end)
 		return children
 	end)
 	rawset(inst, "FindFirstChild", function(self, name)

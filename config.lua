@@ -22,6 +22,12 @@ return {
 		Disabled = false,
 		TgtActive = false,
 		PI_All = false,
+		-- Server-wide shapes leave friends out of the crowd while this is on.
+		SpareFriends = false,
+		-- "all", "favorites" or a ShapeCategories id; the selector's last tab.
+		ShapeCategory = "all",
+		-- Seconds between automatic shape changes inside that tab. 0 is off.
+		AutoCycle = 0,
 		AnchorSelf = false,
 		AntiFling = false,
 		PreserveCollisions = false,
@@ -136,6 +142,21 @@ return {
 		},
 	},
 	x2 = {
+		-- Server-wide: one formation per player, or one formation through all of them.
+		["Server Siege"] = { k11 = 28, k12 = 46, k13 = 14, k14 = 10, k15 = 30, k16 = 35 },
+		["Judgement Pillars"] = { k11 = 12, k12 = 130, k13 = 9, k14 = 240, k15 = 100, k16 = 3 },
+		["Living Planets"] = { k11 = 24, k12 = 220, k13 = 20, k14 = 42, k15 = 28, k16 = 0 },
+		["Soul Chain"] = { k11 = 16, k12 = 8, k13 = 20, k14 = 45, k15 = 1.5, k16 = 4 },
+		["Serpent of Souls"] = { k11 = 14, k12 = 72, k13 = 40, k14 = 28, k15 = 5, k16 = 14, k17 = 220 },
+		["Meteor Census"] = { k11 = 13, k12 = 320, k13 = 10, k14 = 80, k15 = 120, k16 = 130 },
+		["Twister Outbreak"] = { k11 = 9, k12 = 170, k13 = 42, k14 = 75, k15 = 28, k16 = 2 },
+		["Hive Mind"] = { k11 = 48, k12 = 170, k13 = 18, k14 = 6, k15 = 38, k16 = 70, k17 = 14 },
+		["Server Eclipse"] = { k11 = 150, k12 = 220, k13 = 10, k14 = 90, k15 = 14, k16 = 55, k17 = 60 },
+		["Thousand Hands"] = { k11 = 18, k12 = 52, k13 = 14, k14 = 4, k15 = 85, k16 = -4 },
+		["Roll Call"] = { k11 = 34, k12 = 140, k13 = 7, k14 = 22, k15 = 60, k16 = 35 },
+		["Grand Colosseum"] = { k11 = 120, k12 = 34, k13 = 8, k14 = 3, k15 = 20, k16 = 15, k17 = 45 },
+		["Crossfire"] = { k11 = 6, k12 = 60, k13 = 12, k14 = 35, k15 = 3, k16 = 2 },
+		["Coronation"] = { k11 = 9, k12 = 11, k13 = 12, k14 = 6, k15 = 12, k16 = 2.5 },
 		-- Vast structures, machines and disaster fields.
 		["Constellation Lattice"] = { k11 = 860, k12 = 310, k13 = 18, k14 = 55, k15 = 27, k16 = 90 },
 		["Cosmic Strings"] = { k11 = 960, k12 = 145, k13 = 22, k14 = 560, k15 = 45, k16 = 55 },

@@ -92,7 +92,8 @@ local floor = instance("Part", world)
 floor.Name, floor.Size, floor.Anchored = "Fixture floor", V.new(500, 1, 500), true
 
 local camera = instance("Camera", world)
-camera.CFrame = CF.lookAt(V.new(0, 35, 200), V.new(0, 20, 0))
+-- Lune's lookAt faces away from its target, unlike Roblox's, so aim it backwards.
+camera.CFrame = CF.lookAt(V.new(0, 35, 200), V.new(0, 50, 400))
 camera.ViewportSize = rb.Vector2.new(1280, 720)
 world.CurrentCamera = camera
 local mouse = { Hit = CF.new(100, 25, 120) }

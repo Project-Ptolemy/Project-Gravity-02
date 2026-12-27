@@ -5,6 +5,24 @@ return function(context)
 	local get_shape = context.get_shape
 	local load_module = context.load_module
 	local PluginControls = context.plugin_controls or load_module("PluginControls.lua")
+	-- Category names for the two shape lists. Without them every shape falls into
+	-- one unlabelled group, which is the plain list these had before.
+	local Categories = context.shape_categories
+	if type(Categories) ~= "table" or type(Categories.group) ~= "function" then
+		Categories = { order = {}, group = function(shapes, starred, filter)
+			local first, rest = {}, {}
+			for name in pairs(shapes) do
+				if not filter or filter == "" or name:lower():find(filter:lower(), 1, true) then
+					table.insert(starred[name] and first or rest, name)
+				end
+			end
+			table.sort(first); table.sort(rest)
+			local groups = {}
+			if #first > 0 then groups[1] = { id = "favorites", name = "Favourites", names = first } end
+			if #rest > 0 then groups[#groups + 1] = { id = "all", name = "Shapes", names = rest } end
+			return groups
+		end }
+	end
 	local MobileControls
 	if context.is_mobile or v1.TouchEnabled then MobileControls = load_module("MobileControls.lua") end
 	local SUB_DIR = context.SUB_DIR or "mobilever/"
@@ -556,6 +574,12 @@ return function(context)
 				elseif x1.AnchorSelf then
 					tgt = "Self"
 				end
+				-- A server-wide shape follows a crowd, so name how many it is reaching.
+				local crowd = x6.crowd
+				if crowd then
+					tgt = crowd.empty and "Nobody in reach"
+						or (crowd.n == 1 and "1 player" or crowd.n .. " players")
+				end
 				local state = x1.Disabled and "Disabled" or (x1.Paused and "Paused" or "Active")
 				-- The claimed-part count, which is the one number that answers "is it
 				-- working" and the only one the HUD did not carry. Folded into the same
@@ -660,6 +684,7 @@ return function(context)
 		local p = Instance.new("UIPadding", c)
 		p.PaddingLeft = UDim.new(0, 15)
 		p.PaddingRight = UDim.new(0, 15)
+		p.PaddingTop = UDim.new(0, 1)
 		p.PaddingBottom = UDim.new(0, 15)
 
 		local am = Instance.new("Frame", sg)
@@ -883,6 +908,11 @@ return function(context)
 				x1.TimeScale = v
 				save_settings()
 			end, false, "0 freezes the pattern, below 0 reverses it.")
+			es(ac, "Auto Cycle (s)", 0, 300, x1.AutoCycle or 0, function(v)
+				x1.AutoCycle = v
+				save_settings()
+			end, true, "Changes shape inside the open category. 0 is off.")
+
 			cycle_btn(ac, "Slot Order", SLOT_MODES, function()
 				return x1.SlotMode or "Claim"
 			end, function(v)
@@ -1533,29 +1563,30 @@ return function(context)
 			local sl = Instance.new("UIListLayout", pcslist)
 			sl.Padding = UDim.new(0, 4)
 			sl.HorizontalAlignment = Enum.HorizontalAlignment.Center
-			local names = {}
-			for sn, _ in pairs(x2) do
+			-- The default is by Name, which would gather every heading in one place.
+			sl.SortOrder = Enum.SortOrder.LayoutOrder
+			local order = 0
+			local drivers = {}
+			for sn, cfg in pairs(x2) do
 				-- Sculptor is a tool, not a driver; pc_assign refuses it outright.
-				if sn ~= "Sculptor" then
-					table.insert(names, sn)
-				end
+				if sn ~= "Sculptor" then drivers[sn] = cfg end
 			end
-			table.sort(names, function(a, b)
-				local fa, fb = favorites[a] and 1 or 0, favorites[b] and 1 or 0
-				if fa ~= fb then
-					return fa > fb
-				end
-				return a < b
-			end)
-			filter = filter or ""
-			for _, sn in ipairs(names) do
-				-- Plain find: without the flag a typed "(" is an unfinished Lua
-				-- capture and throws out of the Text callback after the list has
-				-- already been cleared.
-				if filter ~= "" and not sn:lower():find(filter:lower(), 1, true) then
-					continue
-				end
+			for _, group in ipairs(Categories.group(drivers, favorites, filter or "")) do
+				local hd = Instance.new("TextLabel", pcslist)
+				order = order + 1
+				hd.LayoutOrder = order
+				hd.BackgroundTransparency = 1
+				hd.Size = UDim2.new(1, -16, 0, 18)
+				hd.Text = group.name
+				hd.TextColor3 = Color3.fromRGB(150, 150, 160)
+				hd.Font = Enum.Font.GothamBold
+				hd.TextSize = 8
+				hd.TextXAlignment = Enum.TextXAlignment.Left
+				hd.TextYAlignment = Enum.TextYAlignment.Bottom
+			for _, sn in ipairs(group.names) do
 				local row = Instance.new("Frame", pcslist)
+				order = order + 1
+				row.LayoutOrder = order
 				row.Size = UDim2.new(1, -8, 0, 24)
 				local row_on = sn == x1.PartCtlShape
 				row.BackgroundColor3 = row_on and Color3.fromRGB(40, 40, 180) or Color3.fromRGB(25, 25, 30)
@@ -1608,6 +1639,7 @@ return function(context)
 					save_settings()
 					populate_pc_shapes(pcsearch.Text)
 				end)
+			end
 			end
 		end
 		populate_pc_shapes("")
@@ -2041,6 +2073,11 @@ return function(context)
 					end
 					save_settings()
 				end)
+				et(gsc, "Spare Friends", x1.SpareFriends, function(v)
+					x1.SpareFriends = v
+					if x6.crowd then x6.crowd.t = -math.huge end
+					save_settings()
+				end)
 			end
 			eh(gsc, "Motion")
 			et(gsc, "Preserve Collisions", x1.PreserveCollisions, function(v)
@@ -2346,7 +2383,7 @@ return function(context)
 		msb.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
 		msb.Position = UDim2.new(0, 10, 0, 35)
 		msb.Size = UDim2.new(1, -20, 0, 20)
-		msb.PlaceholderText = "Search modes..."
+		msb.PlaceholderText = "Search shapes..."
 		msb.Text = ""
 		msb.TextColor3 = Color3.fromRGB(255, 255, 255)
 		msb.Font = Enum.Font.Gotham
@@ -2359,11 +2396,11 @@ return function(context)
 			local custom = Instance.new("TextButton", dlst_container)
 			custom.Name = "CustomShapeEntry"
 			custom.Position = UDim2.new(0, 10, 0, 63)
-			custom.Size = UDim2.new(1, -20, 0, 44)
+			custom.Size = UDim2.new(1, -84, 0, 32)
 			custom.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
 			custom.TextColor3 = Color3.fromRGB(220, 220, 220)
 			custom.Font = Enum.Font.GothamMedium
-			custom.TextSize = 13
+			custom.TextSize = 10
 			custom.Text = "+ Custom shape"
 			custom.AutoButtonColor = false
 			custom.ZIndex = 12
@@ -2374,6 +2411,27 @@ return function(context)
 			row_hover(custom, Color3.fromRGB(30, 30, 35), Color3.fromRGB(40, 40, 45),
 				outline, Color3.fromRGB(50, 50, 55), Color3.fromRGB(70, 70, 78))
 			UI_elements.press(custom)
+			local shuffle = Instance.new("TextButton", dlst_container)
+			shuffle.Name = "ShuffleShape"
+			shuffle.Position = UDim2.new(1, -68, 0, 63)
+			shuffle.Size = UDim2.new(0, 58, 0, 32)
+			shuffle.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
+			shuffle.TextColor3 = Color3.fromRGB(220, 220, 220)
+			shuffle.Font = Enum.Font.GothamMedium
+			shuffle.TextSize = 10
+			shuffle.Text = "Shuffle"
+			shuffle.AutoButtonColor = false
+			shuffle.ZIndex = 12
+			Instance.new("UICorner", shuffle).CornerRadius = UDim.new(0, 6)
+			local shuffle_line = Instance.new("UIStroke", shuffle)
+			shuffle_line.Color = Color3.fromRGB(50, 50, 55)
+			shuffle_line.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			row_hover(shuffle, Color3.fromRGB(30, 30, 35), Color3.fromRGB(40, 40, 45),
+				shuffle_line, Color3.fromRGB(50, 50, 55), Color3.fromRGB(70, 70, 78))
+			UI_elements.press(shuffle)
+			shuffle.Activated:Connect(function()
+				if context.x4 and context.x4.shuffle_shape then context.x4.shuffle_shape() end
+			end)
 			local editor, loading
 			custom.Activated:Connect(function()
 				if loading or x6.torn_down then return end
@@ -2405,8 +2463,8 @@ return function(context)
 
 		local dlst = Instance.new("ScrollingFrame", dlst_container)
 		dlst.BackgroundTransparency = 1
-		dlst.Position = UDim2.new(0, 0, 0, 115)
-		dlst.Size = UDim2.new(1, 0, 1, -125)
+		dlst.Position = UDim2.new(0, 0, 0, 128)
+		dlst.Size = UDim2.new(1, 0, 1, -138)
 		dlst.ScrollBarThickness = 3
 		dlst.ScrollBarImageColor3 = Color3.fromRGB(70, 70, 78)
 		dlst.BorderSizePixel = 0
@@ -2421,29 +2479,41 @@ return function(context)
 			local dll = Instance.new("UIListLayout", dlst)
 			dll.Padding = UDim.new(0, 5)
 			dll.HorizontalAlignment = Enum.HorizontalAlignment.Center
+			-- The default is by Name, which would gather every heading in one place.
+			dll.SortOrder = Enum.SortOrder.LayoutOrder
+			local order = 0
 
-			local modes = {}
-			for mn, _ in pairs(x2) do
-				table.insert(modes, mn)
+			local groups = Categories.group(x2, favorites, filter, x1.ShapeCategory)
+			if #groups == 0 then
+				local none = Instance.new("TextLabel", dlst)
+				none.BackgroundTransparency = 1
+				none.Size = UDim2.new(1, -24, 0, 60)
+				none.TextWrapped = true
+				none.Text = filter ~= "" and "Nothing matches \"" .. filter .. "\" here." or "Nothing here yet. Star a shape to keep it close."
+				none.TextColor3 = Color3.fromRGB(150, 150, 160)
+				none.Font = Enum.Font.Gotham
+				none.TextSize = 9
+				none.ZIndex = 12
 			end
 
-			table.sort(modes, function(a, b)
-				local fa, fb = favorites[a] and 1 or 0, favorites[b] and 1 or 0
-				if fa ~= fb then
-					return fa > fb
-				end
-				return a < b
-			end)
-
-			for _, mn in ipairs(modes) do
-				-- Plain search: without the flag the typed text is a Lua pattern, so a
-				-- single "(" throws out of the Text callback after ClearAllChildren
-				-- has already run, leaving the list permanently empty.
-				if filter ~= "" and not mn:lower():find(filter:lower(), 1, true) then
-					continue
-				end
-
+			for _, group in ipairs(groups) do
+				local hd = Instance.new("TextLabel", dlst)
+				order = order + 1
+				hd.LayoutOrder = order
+				hd.Name = "CategoryHeading"
+				hd.BackgroundTransparency = 1
+				hd.Size = UDim2.new(1, -24, 0, 18)
+				hd.Text = group.name .. "  " .. #group.names
+				hd.TextColor3 = Color3.fromRGB(150, 150, 160)
+				hd.Font = Enum.Font.GothamBold
+				hd.TextSize = 8
+				hd.TextXAlignment = Enum.TextXAlignment.Left
+				hd.TextYAlignment = Enum.TextYAlignment.Bottom
+				hd.ZIndex = 12
+			for _, mn in ipairs(group.names) do
 				local f = Instance.new("Frame", dlst)
+				order = order + 1
+				f.LayoutOrder = order
 				f.Size = UDim2.new(1, -16, 0, 24)
 				local row_on = mn == x1.k6
 				f.BackgroundColor3 = row_on and Color3.fromRGB(40, 40, 180) or Color3.fromRGB(25, 25, 30)
@@ -2485,35 +2555,71 @@ return function(context)
 				end)
 
 				ib.MouseButton1Click:Connect(function()
-					local shape = get_shape(mn)
-					if shape then
-						-- This tree has no switch_shape at all, so the testing notice has
-						-- to live here. context.x8 is populated after this module is built
-						-- (main.lua:565) but long before any click, so it resolves at call
-						-- time rather than at build time.
-						if shape.Testing and context.x8 and context.x8.notify then
-							context.x8.notify("Testing", mn .. " is still in testing.", 4)
-						end
-						x1.k6 = mn
-						x6.transition_time = time()
-						x6.transition_dur = 1.5
-						for _, d in pairs(x6.a) do
-							d.trans_vl = d.vl or Vector3.zero
-							d.v1, d.v2, d.v3, d.v4, d.v5, d.v6, d.v7, d.v8, d.v9 = nil, nil, nil, nil, nil, nil, nil, nil, nil
-							d.integral = Vector3.zero
-						end
-						if db then
-							db.Text = "  " .. mn
-						end
+					local x4 = context.x4
+					if x4 and x4.switch_shape and x4.switch_shape(mn) then
+						if db then db.Text = "  " .. mn end
 						toggle_window(dlst_container, false)
-						save_settings()
-						if x5.up then
-							x5.up()
-						end
 					end
 				end)
 			end
+			end
 		end
+
+		-- One tab per category. Search looks inside the open tab, so "All" is first.
+		local tabs = Instance.new("ScrollingFrame", dlst_container)
+		tabs.Name = "CategoryTabs"
+		tabs.BackgroundTransparency = 1
+		tabs.BorderSizePixel = 0
+		tabs.Position = UDim2.new(0, 10, 0, 101)
+		tabs.Size = UDim2.new(1, -20, 0, 24)
+		tabs.ScrollBarThickness = 0
+		tabs.ScrollingDirection = Enum.ScrollingDirection.X
+		tabs.AutomaticCanvasSize = Enum.AutomaticSize.X
+		tabs.CanvasSize = UDim2.new(0, 0, 0, 0)
+		tabs.ZIndex = 11
+		local tab_layout = Instance.new("UIListLayout", tabs)
+		tab_layout.FillDirection = Enum.FillDirection.Horizontal
+		tab_layout.SortOrder = Enum.SortOrder.LayoutOrder
+		tab_layout.Padding = UDim.new(0, 4)
+		local tab_buttons = {}
+		local function paint_tabs()
+			for id, button in pairs(tab_buttons) do
+				local on = id == (x1.ShapeCategory or "all")
+				button.BackgroundColor3 = on and Color3.fromRGB(40, 40, 180) or Color3.fromRGB(25, 25, 30)
+				button.TextColor3 = on and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(170, 170, 180)
+			end
+		end
+		local function add_tab(id, label, order)
+			local button = Instance.new("TextButton", tabs)
+			button.Name = "Category_" .. id
+			button.LayoutOrder = order
+			button.AutoButtonColor = false
+			button.BorderSizePixel = 0
+			button.AutomaticSize = Enum.AutomaticSize.X
+			button.Size = UDim2.new(0, 0, 1, 0)
+			button.Font = Enum.Font.GothamMedium
+			button.TextSize = 9
+			button.Text = label
+			button.ZIndex = 12
+			Instance.new("UICorner", button).CornerRadius = UDim.new(0, 5)
+			local pad = Instance.new("UIPadding", button)
+			pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 5), UDim.new(0, 5)
+			tab_buttons[id] = button
+			button.MouseButton1Click:Connect(function()
+				x1.ShapeCategory = id
+				paint_tabs()
+				dlst.CanvasPosition = Vector2.new(0, 0)
+				populate_modes(msb.Text)
+				save_settings()
+			end)
+		end
+		add_tab("all", "All", 1)
+		add_tab("favorites", "★", 2)
+		for i, group in ipairs(Categories.order) do add_tab(group.id, group.name, i + 2) end
+		add_tab("custom", "Custom", #Categories.order + 3)
+		-- A saved tab this version no longer has would show an empty list.
+		if not tab_buttons[x1.ShapeCategory] then x1.ShapeCategory = "all" end
+		paint_tabs()
 
 		msb:GetPropertyChangedSignal("Text"):Connect(function()
 			populate_modes(msb.Text)
@@ -2759,7 +2865,7 @@ return function(context)
 			"• Targeting: use 'Select Target' to focus gravity onto a specific player.",
 			"• Elevation: 'UP' and 'DWN' adjust the vertical height of the formation.",
 			"• System: 'PAU' pauses physics, 'DIS' disables it without giving up the parts.",
-			"• Modes: select a mode to morph between geometry. Scroll the main menu for that shape's own config.",
+			"• Shapes: pick one by category. Server-wide ones reach every player. Scroll the main menu for that shape's own config.",
 			"• Part Control: tap a held part to select it (selecting alone changes nothing), drag it to place it, then pick Pin, Manual or Assign Shape. The box colour is the mode.",
 			"• Sculptor: pick it as the mode to arrange parts by hand.",
 			"• Advanced holds the global physics limits, the FPS cap and the performance switches.",

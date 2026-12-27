@@ -24,7 +24,7 @@ def main():
     parser.add_argument("--parts", type=int, default=512)
     parser.add_argument("--frames", type=int, default=96)
     parser.add_argument("--cell", type=int, default=480)
-    parser.add_argument("--output", type=Path, default=ROOT / "docs/plugins")
+    parser.add_argument("--output", type=Path, default=ROOT / "docs/media/updates")
     parser.add_argument("--scene", choices=("all", "creatures", "release"), default="all")
     args = parser.parse_args()
     if args.parts < 1 or not 2 <= args.frames <= 360:

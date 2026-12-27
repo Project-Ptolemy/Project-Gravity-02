@@ -1,18 +1,18 @@
-// Run every offline suite in parallel: node tools/run_suites.mjs [name filter]
+// Run every offline suite in parallel: node tools/run_suites.mjs [name filter ...]
 // Needs Lune on PATH. Browser suites (*_browser.cjs) need Playwright and are not included.
 import { spawn } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { availableParallelism } from "node:os";
 
 const support = new Set(["robloxenv.lua", "robloxmath.lua", "runtime_fixture.lua",
-  "builder_runtime.lua"]); // the last is driven by builder_runtime.test.mjs
+  "web/builder_runtime.lua"]); // the last is driven by builder_runtime.test.mjs
 const slow = ["disaster_shapes", "insane_shapes_smoke", "storm_mothership_motion", "shapes_smoke"];
-const filter = process.argv[2] ?? "";
+const filters = process.argv.length > 2 ? process.argv.slice(2) : [""];
 const rank = name => { const i = slow.findIndex(s => name.startsWith(s)); return i < 0 ? slow.length : i; };
-const queue = readdirSync("tests")
-  .filter(n => /\.lua$|\.test\.m?js$/.test(n) && !support.has(n) && n.includes(filter))
+const queue = [...readdirSync("tests"), ...readdirSync("tests/web").map(n => "web/" + n)]
+  .filter(n => /\.lua$|\.test\.m?js$/.test(n) && !support.has(n) && filters.some(f => n.includes(f)))
   .sort((a, b) => rank(a) - rank(b));
-if (!queue.length) { console.error("No suite matches " + filter); process.exit(1); }
+if (!queue.length) { console.error("No suite matches " + filters.join(", ")); process.exit(1); }
 
 const failed = [];
 function run(name) {
@@ -38,7 +38,7 @@ function run(name) {
     child.on("close", finish);
   });
 }
-const workers = Math.min(queue.length, Math.max(2, availableParallelism() - 2));
+const workers = Math.min(queue.length, Math.max(2, availableParallelism() - 1));
 await Promise.all(Array.from({ length: workers }, async () => { while (queue.length) await run(queue.shift()); }));
 for (const { name, output } of failed) console.log(`\n===== ${name}\n${output.trim().slice(-3000)}`);
 console.log(failed.length ? `\n${failed.length} suite(s) failed` : "\nAll suites passed");

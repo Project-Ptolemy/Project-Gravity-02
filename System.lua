@@ -247,6 +247,91 @@ return function(context)
 	end
 	x7.advance_motion = advance_motion
 
+	-- Everyone a ServerWide shape can reach: the chosen targets when there are any,
+	-- otherwise every other player. Membership is rebuilt once a second and positions
+	-- are read every frame. With nobody to reach the core stands in, so these shapes
+	-- still draw something on an empty server.
+	--
+	-- crowd[i] is a position, crowd.n the count, crowd.center the middle, crowd.radius
+	-- the farthest member from it, and crowd.path the indices sorted by bearing, which
+	-- gives shapes that link players a loop that does not cross itself. Sorted by
+	-- UserId so one person leaving moves as few slots as possible.
+	local CROWD_REACH = 6000
+	local friends = setmetatable({}, { __mode = "k" })
+	local function is_friend(pl)
+		if friends[pl] == nil then
+			friends[pl] = false
+			-- Yields on a web request, so it answers from the next rebuild onwards.
+			task.spawn(function()
+				local ok, result = pcall(function() return v8:IsFriendsWith(pl.UserId) end)
+				if ok then friends[pl] = result and true or false end
+			end)
+		end
+		return friends[pl]
+	end
+
+	local function update_crowd(core, ft, root_of)
+		local crowd = x6.crowd
+		if not crowd then
+			crowd = { n = 0, members = {}, path = {}, t = -math.huge }
+			x6.crowd = crowd
+		end
+		local members = crowd.members
+		local rebuild = ft - crowd.t >= 1 or ft < crowd.t
+		if rebuild then
+			crowd.t = ft
+			table.clear(members)
+			local chosen = not x1.PI_All and type(x1.Targets) == "table" and #x1.Targets > 0
+			for _, pl in ipairs(chosen and x1.Targets or v2:GetPlayers()) do
+				if pl ~= v8 and pl.Parent and (chosen or not x1.SpareFriends or not is_friend(pl)) then
+					members[#members + 1] = pl
+				end
+			end
+			table.sort(members, function(a, b) return (a.UserId or 0) < (b.UserId or 0) end)
+		end
+		local previous, n = crowd.n, 0
+		local floor_y = x1.VoidProtection ~= false and v4.FallenPartsDestroyHeight + 50 or -math.huge
+		for _, pl in ipairs(members) do
+			local root = pl.Character and root_of(pl.Character)
+			local pos = root and root.Position
+			if pos and ShapePhysics.finite_vector(pos) and pos.Y > floor_y
+				and (pos - core).Magnitude < CROWD_REACH then
+				if x1.PredictiveTracking then
+					pos = ShapePhysics.predict_position(pos, root.AssemblyLinearVelocity, x1.PredictionFactor or 150)
+				end
+				n = n + 1
+				crowd[n] = pos
+			end
+		end
+		crowd.empty = n == 0
+		if n == 0 then
+			n = 1
+			crowd[1] = core
+		end
+		for i = n + 1, previous do crowd[i] = nil end
+		crowd.n = n
+		local center = crowd[1]
+		for i = 2, n do center = center + crowd[i] end
+		center = center / n
+		local radius = 0
+		for i = 1, n do radius = math.max(radius, (crowd[i] - center).Magnitude) end
+		crowd.center, crowd.radius = center, radius
+		if rebuild or n ~= previous then
+			local path, bearing = crowd.path, {}
+			table.clear(path)
+			for i = 1, n do
+				path[i] = i
+				bearing[i] = math.atan2(crowd[i].Z - center.Z, crowd[i].X - center.X)
+			end
+			table.sort(path, function(a, b)
+				if bearing[a] ~= bearing[b] then return bearing[a] < bearing[b] end
+				return a < b
+			end)
+		end
+		return crowd
+	end
+	x7.update_crowd = update_crowd
+
 	-- One part's blend weight. At stagger 0 every part carries the global weight. At
 	-- stagger 1 the weight is a front that crosses the formation as the global weight
 	-- goes 0 -> 1, so the parts convert progressively instead of all together -- which
@@ -575,6 +660,18 @@ return function(context)
 			if not frame_live(frame_core, frame_token) then return end
 			local cur_shape_cfg = x1.S[shape_name] or {}
 			local primary_ready = true
+			local server_wide = cur_shape_mod and cur_shape_mod.ServerWide and true or false
+			local wants_crowd = server_wide
+			if not wants_crowd and x1.BlendEnabled then
+				local blend_mod = context.loaded_shapes and context.loaded_shapes[x1.BlendShape]
+				wants_crowd = type(blend_mod) == "table" and blend_mod.ServerWide and true or false
+			end
+			if not wants_crowd and x6.pc_mods then
+				for mod in pairs(x6.pc_mods) do
+					if mod.ServerWide then wants_crowd = true; break end
+				end
+			end
+			if wants_crowd then update_crowd(c, ft, root_of) else x6.crowd = nil end
 			if cur_shape_mod and cur_shape_mod.px then
 				local ok, message = pcall(cur_shape_mod.px, sclock, cur_shape_cfg, x6, x9, x1)
 				if not frame_live(frame_core, frame_token) then return end
@@ -916,7 +1013,10 @@ return function(context)
 				end
 				if d.suspended then ShapePhysics.resume(d, ft) end
 				local active_c = c
-				if valid_targets > 0 then
+				-- A server-wide shape places parts on players itself; splitting its
+				-- centre between them as well would offset every one of them twice.
+				if valid_targets > 0 and not (d.pc_mode == nil and server_wide)
+					and not (d.pc_mode == "shape" and d.pc_mod and d.pc_mod.ServerWide) then
 					active_c = target_positions[(d.id % valid_targets) + 1]
 				end
 				local p_pos = p.Position
@@ -1810,6 +1910,7 @@ return function(context)
 				local vehicles = x6.vehicle_slots
 				if vehicles then vehicles.sample(real_dt) end
 				f3(real_dt)
+				x4.cycle_step(real_dt)
 				if vehicles and vehicles == x6.vehicle_slots then vehicles.drive(real_dt) end
 				x4.ProcessQueue()
 			end)
@@ -2531,6 +2632,55 @@ return function(context)
 			end
 		end
 		return true
+	end
+
+	-- Tools and shapes that wait for input make a poor surprise.
+	local NO_SHUFFLE = { ["Sculptor"] = true, ["Platform"] = true, ["Hover Text"] = true, ["Slingshot"] = true,
+		["Mech Suit"] = true, ["Big Bad Broom"] = true, ["Raigo"] = true, ["Point Impact"] = true }
+
+	-- A random other shape from the selector's open tab, or from everything when
+	-- that tab offers nothing else.
+	function x4.shuffle_shape(persist)
+		local categories = context.shape_categories
+		local function pool(tab)
+			local names = {}
+			if categories and categories.group then
+				for _, group in ipairs(categories.group(x2, context.favorites, "", tab)) do
+					for _, name in ipairs(group.names) do
+						if name ~= x1.k6 and not NO_SHUFFLE[name] then names[#names + 1] = name end
+					end
+				end
+			else
+				for name in pairs(x2) do
+					if name ~= x1.k6 and not NO_SHUFFLE[name] then names[#names + 1] = name end
+				end
+			end
+			return names
+		end
+		local names = pool(x1.ShapeCategory)
+		if #names == 0 then names = pool("all") end
+		if #names == 0 then return false end
+		return x4.switch_shape(names[math.random(#names)], persist)
+	end
+
+	-- Counts running time only, so pausing does not queue up a change.
+	function x4.cycle_step(real_dt)
+		local every = x1.AutoCycle
+		if type(every) ~= "number" or every ~= every or every <= 0 or not x6.b or x1.Paused or x1.Disabled then
+			x6.cycle_age = 0
+			return
+		end
+		if x6.cycle_shape ~= x1.k6 then
+			x6.cycle_shape, x6.cycle_age = x1.k6, 0
+		end
+		x6.cycle_age = (x6.cycle_age or 0) + (real_dt or 1 / 60)
+		if x6.cycle_age < math.max(every, 5) or x6.cycle_loading then return end
+		x6.cycle_age, x6.cycle_loading = 0, true
+		-- The first use of a shape downloads it. Off the Heartbeat, or parts stall.
+		task.spawn(function()
+			pcall(x4.shuffle_shape, false)
+			x6.cycle_loading = nil
+		end)
 	end
 
 	-- Every hotkey the script owns. One list so binding, unbinding, the conflict

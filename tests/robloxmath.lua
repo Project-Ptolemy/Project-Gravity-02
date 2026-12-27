@@ -18,6 +18,7 @@ V3.__index = function(v, k)
 	end
 	return V3[k]
 end
+function V3.Lerp(a, b, t) return a + (b - a) * t end
 function V3.__add(a, b) return M.Vector3.new(a.X + b.X, a.Y + b.Y, a.Z + b.Z) end
 function V3.__sub(a, b) return M.Vector3.new(a.X - b.X, a.Y - b.Y, a.Z - b.Z) end
 function V3.__unm(a) return M.Vector3.new(-a.X, -a.Y, -a.Z) end

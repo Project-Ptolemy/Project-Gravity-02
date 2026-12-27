@@ -154,7 +154,7 @@ local function validate_module(shape)
 			return false, "The module's " .. callback .. " must be a function."
 		end
 	end
-	for _, flag in ipairs({ "NoBlend", "AlwaysProcess", "ContinuousMotion", "FrameTracking", "Testing" }) do
+	for _, flag in ipairs({ "NoBlend", "AlwaysProcess", "ContinuousMotion", "FrameTracking", "ServerWide", "Testing" }) do
 		if shape[flag] ~= nil and type(shape[flag]) ~= "boolean" then
 			return false, "The module's " .. flag .. " must be true or false."
 		end

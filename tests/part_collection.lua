@@ -64,6 +64,46 @@ for _, mobile in ipairs({ false, true }) do
 	x6.b.Position = Vector3.new(0/0, 0, 0); tick(); tick()
 	check(x6.b.Position.X == x6.b.Position.X, "core recovered")
 	check((x6.physics_error_count or 0) == errs, "no shape error")
+	-- Server-wide shapes read the crowd; ordinary shapes leave it alone.
+	local players = fixture.env.svc("Players")
+	local get_players, me = players.GetPlayers, players.LocalPlayer
+	local function player(id, pos)
+		local root = { Position = pos, AssemblyLinearVelocity = Vector3.new(0, 0, 0), Parent = {} }
+		local character = { FindFirstChild = function(_, k) return k == "HumanoidRootPart" and root or nil end,
+			FindFirstChildOfClass = function() return nil end, Parent = {}, PrimaryPart = root }
+		return { UserId = id, Parent = players, Character = character, DisplayName = "P" .. id }, root
+	end
+	local p1, r1 = player(9, Vector3.new(300, 100, 0))
+	local p2 = player(4, Vector3.new(-300, 100, 0))
+	me.IsFriendsWith = function(_, id) return id == 4 end
+	players.GetPlayers = function() return { me, p1, p2 } end
+	check(x6.crowd == nil, "ordinary shapes do not track the server")
+	check(x4.switch_shape("Coronation"), "server-wide shape selects")
+	tick(); tick()
+	check(x6.crowd and x6.crowd.n == 2 and x6.crowd[1].X == -300, "everyone but the user, in a stable order")
+	r1.Position = Vector3.new(420, 100, 0); tick()
+	check(x6.crowd[2].X == 420 and math.abs(x6.crowd.center.X - 60) < 1e-6, "positions refresh every frame")
+	x1.Targets = { p1 }; for _ = 1, 62 do tick() end
+	check(x6.crowd.n == 1 and x6.crowd[1].X == 420, "chosen targets narrow the crowd")
+	local spawn_task = task.spawn
+	task.spawn = function(fn, ...) fn(...) end
+	x1.Targets = {}; x1.SpareFriends = true; for _ = 1, 124 do tick() end
+	check(x6.crowd.n == 1 and x6.crowd[1].X == 420, "friends can be left out")
+	task.spawn = spawn_task
+	x1.SpareFriends = false
+	players.GetPlayers = function() return { me } end; for _ = 1, 62 do tick() end
+	check(x6.crowd.empty and x6.crowd.n == 1, "an empty server falls back to the core")
+	check((x6.physics_error_count or 0) == errs, "server-wide shapes run without errors")
+	players.GetPlayers = get_players
+	x1.ShapeCategory = "creatures"
+	check(x4.shuffle_shape(false) and ctx.shape_categories.category(x1.k6) == "creatures", "shuffle stays in the open tab")
+	local before = x1.k6
+	spawn_task, task.spawn = task.spawn, function(fn, ...) fn(...) end
+	x1.AutoCycle = 5; for _ = 1, 290 do x4.cycle_step(1/60) end
+	check(x1.k6 == before, "auto cycle waits its turn")
+	for _ = 1, 20 do x4.cycle_step(1/60) end
+	check(x1.k6 ~= before, "auto cycle changes shape")
+	x1.AutoCycle, task.spawn = 0, spawn_task
 	x4.f5()
 	check(x6.claim_waiting == nil, "stop clears waiting")
 	a:Destroy(); b:Destroy(); w:Destroy()

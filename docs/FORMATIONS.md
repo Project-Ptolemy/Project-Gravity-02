@@ -5,7 +5,7 @@ designed around the uneven unanchored bricks, planks, beams and wall panels foun
 in **Natural Disaster Survival**. Compact defaults, broad silhouettes and stable
 part assignments help the figures hold together when the available debris changes.
 
-**[Earlier 78-shape motion gallery](motion/index.md)** — 13 GIFs with six shapes
+**[Earlier 78-shape motion gallery](media/motion/index.md)** — 13 GIFs with six shapes
 each, including four review modules. This snapshot predates Black Hole v2 and the latest
 Phoenix, Megalodon and Drop updates; there are now 117 active shapes.
 The latest twelve additions have their own [moving disaster guide and previews](DISASTERS.md).
@@ -45,11 +45,11 @@ studs. Colors and orientations are illustrative; the files are not game captures
 
 **768 pieces per formation, default shape settings:**
 
-![Fifteen new formations with 768 mixed debris pieces](shape-gallery.png)
+![Fifteen new formations with 768 mixed debris pieces](media/formations/shape-gallery.png)
 
 **160 pieces per formation, default shape settings:**
 
-![The same formations with only 160 mixed debris pieces](shape-gallery-sparse.png)
+![The same formations with only 160 mixed debris pieces](media/formations/shape-gallery-sparse.png)
 
 With a small part budget, reduce Debris Scale % toward 35–45 and reduce repeated
 features such as tentacles, fibres or branches. With more debris, raise the scale
@@ -111,8 +111,8 @@ these offline checks do not establish retention in a live NDS server.
 
 ## Reproduce the images and checks
 
-The updated [creature clip](plugins/creatures-motion.gif) and
-[Black Hole v2 / Drop clip](plugins/release-motion.gif) use Python, Pillow and the
+The updated [creature clip](media/updates/creatures-motion.gif) and
+[Black Hole v2 / Drop clip](media/updates/release-motion.gif) use Python, Pillow and the
 standalone [Luau CLI](https://github.com/luau-lang/luau/releases):
 
 ```powershell
@@ -132,9 +132,9 @@ mass, constraint lag and ownership are not simulated.
 From the repository root:
 
 ```powershell
-python tools/preview_shapes.py --parts 768 --time 2 --cell 440 --output docs/shape-gallery.png
-python tools/preview_shapes.py --parts 160 --time 2 --cell 440 --output docs/shape-gallery-sparse.png
-python tools/preview_shapes.py --all --parts 384 --cell 384 --frames 72 --duration 6 --output docs/motion
+python tools/preview_shapes.py --parts 768 --time 2 --cell 440 --output docs/media/formations/shape-gallery.png
+python tools/preview_shapes.py --parts 160 --time 2 --cell 440 --output docs/media/formations/shape-gallery-sparse.png
+python tools/preview_shapes.py --all --parts 384 --cell 384 --frames 72 --duration 6 --output docs/media/motion
 ```
 
 For a custom six-shape GIF, repeat `--shape` six times and supply `--frames` and a
@@ -158,4 +158,4 @@ vertical flight, complete Rift stacks, constant-speed curves, double-cover seams
 scale invariance and pairwise Hopf linking. Desktop and mobile runtime wiring is
 checked separately. The GIF exporter also verifies full catalog coverage, six
 shapes per group, finite trajectories, moving geometry, frame counts and playback
-duration. [manifest.json](motion/manifest.json) records the gallery settings.
+duration. [manifest.json](media/motion/manifest.json) records the gallery settings.

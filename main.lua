@@ -159,6 +159,9 @@ end
 local config = load_module("config.lua")
 local plugin_controls = load_module("PluginControls.lua")
 local custom_shapes = load_module("CustomShapes.lua")
+-- Only the selectors read this, so a failed download costs the headings, not the session.
+local shape_categories = load_module("ShapeCategories.lua")
+if type(shape_categories) ~= "table" or type(shape_categories.group) ~= "function" then shape_categories = nil end
 -- load_module returns nil on a failed download or a syntax error, and this is
 -- above the init pcall, so a bare config.x1 threw with the loading spinner still
 -- on screen and its RenderStepped still connected -- no message, no way to clear
@@ -563,7 +566,19 @@ local x6 = {
 get_shape(x1.k6)
 
 coroutine.wrap(function()
-	for mn, _ in pairs(x2) do
+	-- Favourites, then the open tab, then the rest: the shapes most likely to be
+	-- picked next are ready first instead of in table order.
+	local wanted, rank = {}, {}
+	for name in pairs(x2) do
+		wanted[#wanted + 1] = name
+		local filed = shape_categories and shape_categories.category(name)
+		rank[name] = favorites[name] and 1 or (filed == x1.ShapeCategory and 2) or 3
+	end
+	table.sort(wanted, function(a, b)
+		if rank[a] ~= rank[b] then return rank[a] < rank[b] end
+		return a < b
+	end)
+	for _, mn in ipairs(wanted) do
 		-- Stop if the session was torn down or superseded while we were waiting.
 		-- This loop runs for ten seconds or more, so it easily outlives a
 		-- re-execution, and anything it loaded afterwards was never cleaned up.
@@ -643,6 +658,7 @@ context = {
 	save_settings = save_settings,
 	get_shape = get_shape,
 	plugin_controls = plugin_controls,
+	shape_categories = shape_categories,
 	local_shapes = local_shapes,
 	loaded_shapes = loaded_shapes,
 	load_module = load_module,

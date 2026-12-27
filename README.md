@@ -4,7 +4,9 @@ Project Gravity is a Roblox script that grabs unanchored parts and moves them ar
 
 ## Features
 - Grabs unanchored parts automatically
-- Has 117 active shapes, including 42 new moving formations and Black Hole v2
+- Has 131 shapes in ten categories, each with its own [GIF in the gallery](gallery/index.html)
+- 14 server-wide shapes that reach every player at once, or only the ones you target
+- Shuffle, or let Auto Cycle change shape inside the open category
 - Works on both Desktop and Mobile
 - Let's you tweak speed, damping, and other physics live
 - Formation controls in the Advanced panel: slow down or reverse the shape's clock, mix two
@@ -15,6 +17,16 @@ Project Gravity is a Roblox script that grabs unanchored parts and moves them ar
 - Shape plugins support real action buttons and circular mobile steering
 - Add custom shapes in game: paste Lua or open a local file, review it, and use it immediately
 - The UI's **X** fully unloads the session, including the core, constraints and keybinds
+
+### Server-wide shapes
+
+Fourteen shapes use the whole server as their canvas: **Coronation, Crossfire, Grand
+Colosseum, Hive Mind, Judgement Pillars, Living Planets, Meteor Census, Roll Call,
+Serpent of Souls, Server Eclipse, Server Siege, Soul Chain, Thousand Hands** and
+**Twister Outbreak**. With targets selected they follow only those players. **Spare
+Friends** leaves your friends out, and the status HUD shows how many players are reached.
+
+**[See what each one does](docs/SERVER.md).**
 
 ### Motion and whole-vehicle pickup
 
@@ -53,7 +65,7 @@ exchange debris, machinery rolls and strikes, and terrain fronts advance.
 
 **Tsunami** forms twin curling breakers with a moving shoreline. **Killer** drives
 fast staggered debris volleys through the core and curves them back for another pass.
-Both are based on the drawings in recommendations.
+Both are based on [these drawings](docs/media/sketches/).
 
 Ten more large shapes join them: **Cataclysm Dragon, Thunderbird, Abyssal Maw,
 Dreadnought, Titan Stampede, Rift Reaper, Extinction Comet, Faultline, Eruption,
@@ -91,21 +103,21 @@ On touch devices, **Broom**, **Twin Core Beam**, **Goro** and **Raigo** have a c
 steering stick and a separate action button. One finger aims while another acts.
 
 The **[plugin guide](docs/PLUGINS.md)** covers the module API, Buttons, mobile input,
-release physics and cleanup. The **[web plugin guide](docs/plugins/index.html)**
-includes **Copy full LLM prompt**; the [plain text prompt](docs/plugins/plugin-prompt.txt)
+release physics and cleanup. The **[web plugin guide](guide/index.html)**
+includes **Copy full LLM prompt**; the [plain text prompt](guide/plugin-prompt.txt)
 can also be pasted into Project UAI or another AI.
 
-**[Updated creature paths](docs/plugins/creatures-motion.gif)** ·
-**[Black Hole v2 and Drop preview](docs/plugins/release-motion.gif)**
+**[Updated creature paths](docs/media/updates/creatures-motion.gif)** ·
+**[Black Hole v2 and Drop preview](docs/media/updates/release-motion.gif)**
 
 ### New formations
 
-**[Watch every shape move: 13 GIFs, six shapes per GIF](docs/motion/index.md).**
+**[Watch every shape move: 13 GIFs, six shapes per GIF](docs/media/motion/index.md).**
 This gallery is a snapshot of the earlier 74 active shapes plus four review modules,
 with scripted inputs labeled for interactive tools. It predates Black Hole v2 and the
 latest Phoenix, Megalodon and Drop changes.
 
-![Six creatures in motion](docs/motion/shapes-01.gif)
+![Six creatures in motion](docs/media/motion/shapes-01.gif)
 
 The 15 additions are **Abyssal Jellyfish, Void Cathedral, Ouroboros, Hopf Fibration,
 Celestial Manta, Megalodon, World Tree, Ragnarok Hammer, Eclipse Scythe, Aegis Bastion,
@@ -125,17 +137,22 @@ complete stacked Rift mouths, even-speed torus links, and continuous surface sea
 The previews show actual module trajectories in a synthetic debris fixture; live
 Roblox physics and network ownership still depend on the game session.
 
-## Web formation builder
+## Web shape builder
 
 Start at the [main homepage](index.html), then open the
-[web shape builder](docs/plugins/builder/) or the separate
-[plugin guide](docs/plugins/). Draw custom paths
+[web shape builder](builder/) or the separate
+[plugin guide](guide/). Draw custom paths
 and freehand strokes, edit vertices in 3D, build regular polygons, and combine
 independent layers. Import SVG outlines or 3D coordinates, or generate curves and
 surfaces with formulas. Move, rotate or scale selected groups of vertices, extrude
 or revolve your drawn profiles, and repeat layers in lines or radial arrangements.
 Add transforms, motion and in-game controls, then save an
 editable JSON project or export a Lua module for Project Gravity.
+
+Start from 24 templates or 23 basic shapes, type a word, or trace a picture. The
+**Players** tab puts a copy on every player, gives each player a different layer, visits
+players in turn, or surrounds everyone. **Scene check** warns when parts would have to
+move faster than Max Speed. Press **Ctrl+K** to search every action.
 
 Under **Part movement**, send pieces along paths, polygons, rings and lines, or
 give every layer individual XYZ motion with stagger and axis phases. **Track a
@@ -150,23 +167,24 @@ count; change it under **Preview settings → Debris count**.
 The editor uses vanilla JavaScript, HTML and CSS, with no framework, external
 runtime packages or build step. Projects autosave when browser storage has room;
 download JSON to keep a portable copy. Project imports allow up to 64 MiB, enough
-for the full geometry limits. See the [builder guide and folder map](docs/plugins/builder/README.md)
+for the full geometry limits. See the [builder guide and folder map](builder/README.md)
 for drawing, imports, formulas and practical limits.
 
 From the repository root, serve the entire website without installing any packages:
 
 ```powershell
-python -m http.server 8000 --bind 127.0.0.1
+python tools/serve_site.py
 ```
 
 Open **http://127.0.0.1:8000/** for the homepage,
-**http://127.0.0.1:8000/docs/plugins/builder/** for the editor, or
-**http://127.0.0.1:8000/docs/plugins/** for the plugin guide.
+**http://127.0.0.1:8000/builder/** for the editor, or
+**http://127.0.0.1:8000/guide/** for the plugin guide.
 
 For Cloudflare Pages connected to this Git repository, choose **None** as the
 framework, **`exit 0`** as the build command, and **`.`** as the build output
 directory. Leave the root directory unset (the repository root). The entry page
-is `/index.html`; the builder and guide retain their `/docs/plugins/` paths.
+is `/index.html`, with the builder at `/builder/`, the gallery at `/gallery/` and the
+guide at `/guide/`. The old `/docs/plugins/` addresses redirect.
 See [hosting details](docs/PLUGINS.md#publish-the-website).
 
 Use **Export → Copy Lua**, then open Project Gravity's in-game shape selector and
@@ -203,9 +221,9 @@ Playwright in a separate tools directory, then point the suite at that package:
 npm install --prefix "$env:TEMP/gravity-browser-tools" playwright
 & "$env:TEMP/gravity-browser-tools/node_modules/.bin/playwright.cmd" install chromium
 $env:PLAYWRIGHT_MODULE = "$env:TEMP/gravity-browser-tools/node_modules/playwright"
-node tests/builder_browser.cjs
-node tests/builder_tracking_browser.cjs
-node tests/builder_playback_browser.cjs
+node tests/web/builder_browser.cjs
+node tests/web/builder_tracking_browser.cjs
+node tests/web/builder_playback_browser.cjs
 ```
 
 These suites serve the site automatically. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to
@@ -250,19 +268,49 @@ projects to use the complete controls.
 - **Left Click**: Hold the anchor to move the center around with your mouse
 
 ## Directory
-- `main.lua`: The loader
-- `System.lua`: Runs the physics math and loops, on desktop and mobile
-- `config.lua`: Default settings and shape variables
-- `UI.lua` / `UI_elements.lua`: The UI stuff
-- `index.html`, `assets/home.css`: Main website homepage and responsive styling
-- `RuntimeControls.lua`: Shared settings effects, control refresh and complete reset hooks
-- `CustomShapes.lua` / `CustomShapeEditor.lua`: In-game Lua shape import, validation and saving
-- `shapes/`: The math for how each shape is positioned
-- `shapes-onreview/`: Four experimental modules, labeled separately in the motion gallery
-- `docs/`: Formation guide, plugin website, copyable LLM prompt and motion galleries
-- `docs/plugins/builder/`: Vanilla web shape editor, geometry tools and Lua exporter
-- `tools/`: Reproducible previews and the standalone Luau test runner
-- `/mobilever`: The UI and stuff for mobile users ,ex UI
+
+**The script.** `main.lua` downloads these by path, so they stay where they are.
+
+| Path | What it holds |
+| --- | --- |
+| `main.lua` | The loader |
+| `System.lua`, `ShapePhysics.lua`, `VehicleSlots.lua` | Physics and claiming, on desktop and mobile |
+| `System_partctl.lua`, `System_sculptor.lua` | Part Control and Sculptor |
+| `UI.lua`, `UI_elements.lua` | Desktop panels |
+| `mobilever/` | Mobile panels and tools |
+| `MobileControls.lua`, `PluginControls.lua`, `RuntimeControls.lua` | Touch steering, shape controls and settings |
+| `CustomShapes.lua`, `CustomShapeEditor.lua` | Importing shapes in game |
+| `config.lua`, `math/` | Defaults and settings storage |
+| `ShapeCategories.lua` | The category of every shape, used by the game and the gallery |
+| `shapes/`, `shapes-onreview/` | One file per shape, and four experiments |
+| `studio/` | Optional Studio script for your own vehicle models |
+
+**The website**
+
+| Path | What it holds |
+| --- | --- |
+| `index.html`, `assets/` | Homepage and shared styles |
+| `builder/` | Shape builder |
+| `gallery/` | Every shape as a GIF, in `gallery/clips/` |
+| `guide/` | Plugin guide, starter shape and AI prompt |
+
+**Everything else**
+
+| Path | What it holds |
+| --- | --- |
+| `docs/` | Written guides, with their images in `docs/media/` |
+| `tests/`, `tests/web/` | Script and engine tests, and website tests |
+| `tools/` | Test runner, local server, preview and GIF renderers |
+
+After adding or changing a shape, file it in `ShapeCategories.lua` and rebuild the gallery:
+
+```powershell
+python tools/render_clips.py "Shape Name"
+python tools/build_gallery.py
+```
+
+To look at the in-game panels without opening Roblox, run
+`python tools/preview_ui.py FOLDER` and open the two pages it writes.
 
 ## Shape validation
 
@@ -295,7 +343,7 @@ python tools/test_luau.py --luau PATH_TO_LUAU tests/part_collection.lua
 python tools/test_luau.py --luau PATH_TO_LUAU tests/insane_shapes_smoke.lua
 python tools/test_luau.py --luau PATH_TO_LUAU tests/math_curves_smoke.lua
 python tools/test_luau.py --luau PATH_TO_LUAU tests/formation_smoke.lua
-node tests/plugin_docs.test.js
+node tests/web/plugin_docs.test.js
 python tools/sync_plugin_docs.py --check
 ```
 
@@ -303,9 +351,9 @@ These cover geometry, control limits, mixed part sizes, timing, continuously mov
 frozen poses, late claims, cleanup, topology and desktop/mobile runtime behavior.
 
 To check web exports through the in-game importer, set `LUAU` or `LUAJIT` to your
-runtime's path and run `node tests/builder_custom_import.test.mjs`.
+runtime's path and run `node tests/web/builder_custom_import.test.mjs`.
 
-The [gallery index](docs/motion/index.md) records the historical demonstration
+The [gallery index](docs/media/motion/index.md) records the historical demonstration
 settings and explains the scripted inputs.
 
 Rebuild the updated clips with the standalone Luau CLI and Pillow:

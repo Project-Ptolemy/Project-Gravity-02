@@ -1,6 +1,6 @@
 # Thirty vast formations
 
-Thirty additional formations bring Project Gravity to **117 active shapes**. This set focuses on enormous networks, machines, fortifications and disaster fields. All have distinct geometry, active movement and five to seven controls.
+Thirty additional formations brought Project Gravity to **117 active shapes**. This set focuses on enormous networks, machines, fortifications and disaster fields. All have distinct geometry, active movement and five to seven controls.
 
 For the feel of Galactic Web, start with **Constellation Lattice**, **Event Horizon Array** or **Fractal Dominion**. For broad moving structures, try **Parallax Grid**, **Iron Procession** and **Worldbreaker Wheel**. The earlier [Tsunami, Killer and ten companions](DISASTERS.md) remain available.
 
@@ -12,7 +12,7 @@ These execute the actual modules with 512 mixed bricks, panels and beams, sample
 
 ### Networks and megastructures
 
-![Networks and megastructures](vast/motion-01.gif)
+![Networks and megastructures](media/vast/motion-01.gif)
 
 | Shape | Structure and motion |
 | --- | --- |
@@ -23,11 +23,11 @@ These execute the actual modules with 512 mixed bricks, panels and beams, sample
 | **Event Horizon Array** | Four moving cores pull arcing streams between them. |
 | **Parallax Grid** | A huge checkerboard folds into a traveling wall. |
 
-[Four motion snapshots](vast/contact-01.png)
+[Four motion snapshots](media/vast/contact-01.png)
 
 ### Cosmic machinery
 
-![Cosmic machinery](vast/motion-02.gif)
+![Cosmic machinery](media/vast/motion-02.gif)
 
 | Shape | Structure and motion |
 | --- | --- |
@@ -38,11 +38,11 @@ These execute the actual modules with 512 mixed bricks, panels and beams, sample
 | **Continental Conveyor** | A giant belt rolls around two wheel ends. |
 | **Worldbreaker Wheel** | An enormous upright spoked wheel rolls across the map. |
 
-[Four motion snapshots](vast/contact-02.png)
+[Four motion snapshots](media/vast/contact-02.png)
 
 ### Moving fortifications
 
-![Moving fortifications](vast/motion-03.gif)
+![Moving fortifications](media/vast/motion-03.gif)
 
 | Shape | Structure and motion |
 | --- | --- |
@@ -53,11 +53,11 @@ These execute the actual modules with 512 mixed bricks, panels and beams, sample
 | **Pendulum Court** | Three monumental pendulums swing in opposed phases. |
 | **Obsidian Causeway** | A long arched bridge advances with a shifting deck. |
 
-[Four motion snapshots](vast/contact-03.png)
+[Four motion snapshots](media/vast/contact-03.png)
 
 ### Siege and terrain
 
-![Siege and terrain](vast/motion-04.gif)
+![Siege and terrain](media/vast/motion-04.gif)
 
 | Shape | Structure and motion |
 | --- | --- |
@@ -68,11 +68,11 @@ These execute the actual modules with 512 mixed bricks, panels and beams, sample
 | **Floodgate** | A monumental dam drives broad surges through three gates. |
 | **Razorgrass Expanse** | Giant blade rows sweep in traveling waves. |
 
-[Four motion snapshots](vast/contact-04.png)
+[Four motion snapshots](media/vast/contact-04.png)
 
 ### Sky and force fields
 
-![Sky and force fields](vast/motion-05.gif)
+![Sky and force fields](media/vast/motion-05.gif)
 
 | Shape | Structure and motion |
 | --- | --- |
@@ -83,11 +83,11 @@ These execute the actual modules with 512 mixed bricks, panels and beams, sample
 | **Shockwave Barrage** | Polygonal ground fronts expand in alternating shocks. |
 | **Polar Rift** | Two serrated walls unzip a colossal jagged fissure. |
 
-[Four motion snapshots](vast/contact-05.png)
+[Four motion snapshots](media/vast/contact-05.png)
 
 ## Debris and controls
 
-[All thirty at 512 pieces](vast/gallery.png) · [All thirty at 160 pieces](vast/gallery-sparse.png)
+[All thirty at 512 pieces](media/vast/gallery.png) · [All thirty at 160 pieces](media/vast/gallery-sparse.png)
 
 These formations use stable per-part assignments, so a new claim joins the current pattern without shuffling the existing debris. Large structures keep processing beyond the normal radius. Their speed sliders control both structural movement and flowing parts; zero freezes the internal pattern, while the existing small shared motion offset remains active. Formation Time Scale supports slow motion and reversal.
 
@@ -104,4 +104,4 @@ lune run tools/test_luau.luau tests/slider_range_lint.lua
 python tools/preview_disasters.py --collection vast
 ```
 
-The preview tool requires Lune 0.10+ and Pillow. [The manifest](vast/manifest.json) records configurations, source fingerprints and movement statistics. Live NDS behavior still needs verification in a Roblox session.
+The preview tool requires Lune 0.10+ and Pillow. [The manifest](media/vast/manifest.json) records configurations, source fingerprints and movement statistics. Live NDS behavior still needs verification in a Roblox session.

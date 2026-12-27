@@ -24,7 +24,7 @@ def main():
     parser.add_argument("--collection", choices=("disasters", "vast"), default="disasters")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    args.output = args.output or ROOT / "docs" / args.collection
+    args.output = args.output or ROOT / "docs/media" / args.collection
     groups = VAST_GROUPS if args.collection == "vast" else DISASTER_GROUPS
     all_names = [name for _, entries in groups for name, _ in entries]
     heading = "Thirty vast formations" if args.collection == "vast" else "Twelve moving disasters"

@@ -1,6 +1,6 @@
 # Shape plugin guide
 
-[Website homepage](../index.html) · [Website guide](plugins/index.html) · [Full LLM prompt](plugins/plugin-prompt.txt) · [Starter module](plugins/starter.lua)
+[Website homepage](../index.html) · [Website guide](../guide/index.html) · [Full LLM prompt](../guide/plugin-prompt.txt) · [Starter module](../guide/starter.lua)
 
 In game, open the shape selector, choose **+ Custom shape**, enter a name, and paste the complete Lua module. Choose **Review shape** to check the module and inspect its name, controls and storage information, then **Add & use** to import and select it. This works on desktop and mobile with Shape Studio's **Copy Lua** export and other compatible shape scripts. **Back** lets you edit before adding, and closing the window keeps your draft for this session. Existing names are kept; choose a new name for each import.
 
@@ -96,6 +96,27 @@ Let Roblox simulate gravity after release. Do not keep LinearVelocity active and
 
 `M.NoBlend = true` opts interactive or physics-mutating modules out of blending. `M.AlwaysProcess = true` bypasses distance culling but retains processing buckets. `M.ContinuousMotion = true` supplies a shared real-time `x6.motion_offset`; add it to the target to keep a frozen pose drifting.
 
+### Server-wide shapes
+
+Set `M.ServerWide = true` to receive `x6.crowd`, the players in reach, refreshed every frame:
+
+| Field | Meaning |
+| --- | --- |
+| `crowd[i]`, `crowd.n` | Position of player `i`, and how many there are (at least 1) |
+| `crowd.center`, `crowd.radius` | Middle of the group and distance to its farthest player |
+| `crowd.path` | Player indices ordered around the center, for loops that do not cross |
+| `crowd.empty` | True when nobody is in reach; `crowd[1]` is then the core |
+
+```lua
+local crowd = x6.crowd
+local id = d.slot or d.id or 1
+local player = crowd and crowd[(id - 1) % crowd.n + 1] or cen
+local rank = math.floor((id - 1) / (crowd and crowd.n or 1)) -- this part's place at that player
+```
+
+Players come and go, so work from `crowd.n` each time instead of storing it, and never
+write to the table. Selected targets and **Spare Friends** are already applied.
+
 `M.FrameTracking = true` evaluates every held part each physics frame and follows its target through the velocity constraint, with global/per-part speed limits. It bypasses ordinary smoothing and integral feedback. Damping softens correction after a displacement while preserving the target's own motion, with consistent recovery across frame rates. Use it with `M.NoBlend = true`, continuous targets and capture from each part's live position; it costs a full part sweep each frame. Cache shared geometry in `px` as Black Hole v2 does. Release, collision policy and pause still apply normally.
 
 ## Circular mobile controls
@@ -141,7 +162,7 @@ Plugins must disconnect owned connections and destroy owned instances in cleanup
 - **Megalodon:** a 3D patrol with swoops, tangent-aligned heading, banking and a body that bends into turns. Patrol Swoop Height, Turn Banking and Body Follow Through tune the route.
 - **Drop (archive):** gathers a canopy of debris, holds it, then releases a staggered wave. Height, spread, scatter and momentum are configurable. Import shapes-onreview/Drop.lua as a local plugin; it remains in the archive/review folder.
 
-[Watch the creature paths](plugins/creatures-motion.gif) · [Watch Black Hole v2 and Drop](plugins/release-motion.gif)
+[Watch the creature paths](media/updates/creatures-motion.gif) · [Watch Black Hole v2 and Drop](media/updates/release-motion.gif)
 
 The clips use 512 mixed pieces and fixed cameras. Controlled positions follow module targets; released pieces use a simple gravity/floor fixture. The Black Hole v2 demo uses Pull In Speed 60 and Explosion Force 70, with a scripted explosion at 3.8 seconds and Regrab at 4.8 seconds. Materials and part orientations are illustrative; constraints, collisions and network ownership are not simulated.
 
@@ -162,7 +183,7 @@ The black hole motion suite checks a 512-part sphere and integrates the real des
 ## Publish the website
 
 The website entry point is **`/index.html` at the repository root**. The plugin
-guide remains at `/docs/plugins/`, and the builder at `/docs/plugins/builder/`.
+guide remains at `/guide/`, and the builder at `/builder/`.
 All three are ordinary static pages; the homepage does not redirect to the guide.
 
 Connect the repository to **Cloudflare Pages** using Git integration. Select the
@@ -176,8 +197,8 @@ branch you want to publish and use these build settings:
 | Root directory | Leave unset (the repository root) |
 
 There are no packages to install or application build steps. Keep `index.html`,
-`assets/`, and `docs/plugins/` in their current relative locations. Do not set
-`docs/plugins` as the build output directory: that would make the guide the home
+`assets/`, `builder/`, `gallery/` and `guide/` in their current relative locations. Do not set
+`guide` as the build output directory: that would make the guide the home
 page and break the new navigation. Cloudflare handles deployment when the
 connected branch is pushed; these instructions do not publish the site.
 
@@ -185,9 +206,9 @@ Before pushing, check the documentation and serve the repository root locally:
 
 ```powershell
 python tools/sync_plugin_docs.py --check
-node tests/plugin_docs.test.js
-python -m http.server 8000 --bind 127.0.0.1
+node tests/web/plugin_docs.test.js
+python tools/serve_site.py
 ```
 
-Visit `http://127.0.0.1:8000/`, `/docs/plugins/`, and `/docs/plugins/builder/`.
+Visit `http://127.0.0.1:8000/`, `/guide/`, and `/builder/`.
 After Cloudflare deploys, the selected domain uses those same paths.

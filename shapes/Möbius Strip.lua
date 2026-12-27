@@ -13,8 +13,9 @@ end
 function M.f2(p, cen, d, t, c, x1, x6, x9)
 	local id = d.slot or d.id or 1
 	local st = x6.pre and x6.pre[NAME]
-	local angle = ((id * 0.6180339887498949) % 1) * TAU + (st and st.phase or 0)
-	local width = (((id * 0.8191725133961645) % 1) * 2 - 1) * math.clamp(c.k12 or 20, 5, 200)
+	-- This pair of steps fills the strip evenly; unrelated ones leave streaks.
+	local angle = ((id * 0.7548776662466927) % 1) * TAU + (st and st.phase or 0)
+	local width = (((id * 0.5698402909980532) % 1) * 2 - 1) * math.clamp(c.k12 or 20, 5, 200)
 	-- Follow the double cover continuously. One turn swaps the two edges; only
 	-- two turns return a particle to its starting point on a Mobius strip.
 	local r = math.clamp(c.k11 or 50, 10, 300) + width * math.cos(angle * 0.5)

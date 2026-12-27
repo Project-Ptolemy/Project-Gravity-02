@@ -1,5 +1,18 @@
 # Changelog
 
+## December 27, 2026 - Server-wide shapes, categories and a rebuilt website
+
+- Add 14 server-wide shapes that reach every player, or only the ones you target: Coronation, Crossfire, Grand Colosseum, Hive Mind, Judgement Pillars, Living Planets, Meteor Census, Roll Call, Serpent of Souls, Server Eclipse, Server Siege, Soul Chain, Thousand Hands and Twister Outbreak.
+- File all 131 shapes in ten categories. The desktop and mobile shape selectors get category tabs, and Keybinds and Part Control use the same groups.
+- Add Shuffle, Auto Cycle and Spare Friends. The status HUD shows how many players a server-wide shape is reaching.
+- Widen the desktop shape selector and shrink the mobile selector's buttons so more shapes fit.
+- Rebuild the web shape builder: ten new basic shapes, 24 templates, motion presets, text and picture tracing, player targeting, a scene check, a timeline and a command search.
+- Tesseract spreads its parts along all 32 edges instead of stacking them on 32 points, and Möbius Strip fills its surface evenly.
+- Add a shape gallery with a GIF of every shape, and a new homepage with a live formation.
+- Replace the bright green website palette with muted slate and blue.
+- Move the website to `builder/`, `gallery/` and `guide/`, images to `docs/media/` and website tests to `tests/web/`. Old page addresses redirect. The plain text prompt is now at `guide/plugin-prompt.txt`.
+- Add `tools/preview_ui.py`, which draws the in-game panels in a browser.
+
 ## December 27, 2026 - Panel cleanup, ownership easing and shared engine
 
 - Ease parts in over one second when their ownership is handed over, so large handovers no longer arrive at full speed.
