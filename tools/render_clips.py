@@ -73,21 +73,36 @@ def sample(name):
 
 def sample_server(names):
     """Server-wide shapes need a crowd, so they come from their own sampler."""
-    run = subprocess.run([shutil.which("lune"), "run", "tools/sample_server.luau"], cwd=ROOT,
+    run = subprocess.run([shutil.which("lune"), "run", "tools/sample_server.luau", *names], cwd=ROOT,
                          capture_output=True, text=True, encoding="utf-8", timeout=300)
     if run.returncode:
         raise RuntimeError(run.stderr[-600:])
-    clips = {}
+    clips, towns = {}, {}
     for line in run.stdout.splitlines():
-        if line.count("|") == 2:
+        if line.startswith("town;"):
+            _, name, *blocks = line.split(";")
+            towns[name] = [[float(v) for v in b.split(",")] for b in blocks]
+        elif line.count("|") == 2:
             name, _, data = line.split("|")
             if name in names:
                 clips.setdefault(name, []).append([[float(v) for v in p.split(",")] for p in data.split(";")])
-    return {name: np.array(frames[:FRAMES]) for name, frames in clips.items()}
+    return {name: np.array(frames[:FRAMES]) for name, frames in clips.items()}, towns
+
+
+def draw_town(draw, town, view, middle, scale):
+    """The buildings a map-wide shape drapes over, as plain dark blocks behind the parts."""
+    for x, z, half, deep, tall in sorted(town, key=lambda b: (view @ np.array((b[0], 0, b[1])))[2]):
+        box = CORNERS * (half * 2, tall, deep * 2) + (x, tall / 2, z)
+        at = box @ view.T - middle
+        screen = np.stack((WIDTH / 2 + at[:, 0] * scale, HEIGHT / 2 - at[:, 1] * scale), -1)
+        for f in range(6):
+            if (view @ NORMALS[f])[2] > 0:
+                fill = (52, 55, 64) if f == 3 else (38, 40, 47) if f in (0, 1) else (31, 33, 39)
+                draw.polygon([tuple(p) for p in screen[FACES[f]]], fill=fill)
 
 
 def render(job):
-    name, category, frames, sizes = job
+    name, category, frames, sizes, town = job
     if frames is None:
         frames, sizes = sample(name)
     server = category == "server"
@@ -118,6 +133,7 @@ def render(job):
     for frame in range(FRAMES):
         image = Image.new("RGB", (WIDTH, HEIGHT), BACKGROUND)
         draw = ImageDraw.Draw(image)
+        draw_town(draw, town, view, middle, scale)
         at = parts[frame] @ view.T - middle
         near = np.clip((at[:, 2] - (low[2] - middle[2])) / max(high[2] - low[2], 1), 0, 1)
         points = (at[:, None] + corners)
@@ -152,8 +168,8 @@ def main():
     chosen = [item for item in listed if not wanted or item[0] in wanted]
     OUT.mkdir(parents=True, exist_ok=True)
     crowd = [name for name, category in chosen if category == "server"]
-    clips = sample_server(crowd) if crowd else {}
-    jobs = [(name, category, clips.get(name), None) for name, category in chosen]
+    clips, towns = sample_server(crowd) if crowd else ({}, {})
+    jobs = [(name, category, clips.get(name), None, towns.get(name, ())) for name, category in chosen]
     total, still = 0, []
     with ProcessPoolExecutor(max(1, min(3, (os.cpu_count() or 2) - 1))) as pool:
         for done, (name, size, moved) in enumerate(pool.map(render, jobs), 1):

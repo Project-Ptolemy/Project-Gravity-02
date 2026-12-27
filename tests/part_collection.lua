@@ -94,6 +94,43 @@ for _, mobile in ipairs({ false, true }) do
 	players.GetPlayers = function() return { me } end; for _ = 1, 62 do tick() end
 	check(x6.crowd.empty and x6.crowd.n == 1, "an empty server falls back to the core")
 	check((x6.physics_error_count or 0) == errs, "server-wide shapes run without errors")
+	-- Map-wide shapes read the ground too: one tower on a plate, seen through loose
+	-- debris and invisible walls, with a sea floor far below that does not count.
+	check(x6.world == nil, "player shapes do not scan the map")
+	local raycast, casts, tower = rawget(ctx.v4, "Raycast"), 0, 90
+	local function solid(props)
+		return { Anchored = props ~= "loose", CanCollide = true, Transparency = props == "hidden" and 1 or 0,
+			IsA = function() return false end }
+	end
+	local function cast(_, origin, dir)
+		casts = casts + 1
+		local x, z = origin.X, origin.Z
+		local floor_y = (math.abs(x) < 60 and math.abs(z) < 60) and tower or math.abs(x) > 400 and -300 or 10
+		for _, layer in ipairs({ { 200, "loose" }, { 150, "hidden" }, { floor_y, "solid" } }) do
+			if origin.Y > layer[1] and origin.Y + dir.Y < layer[1] then
+				return { Instance = solid(layer[2]), Position = Vector3.new(x, layer[1], z) }
+			end
+		end
+	end
+	rawset(ctx.v4, "Raycast", cast)
+	check(x4.switch_shape("Living Tide"), "map-wide shape selects")
+	tick()
+	check(casts > 0 and casts <= 120, "the scan is spread over frames, casts " .. casts)
+	for _ = 1, 20 do tick() end
+	local world = x6.world
+	check(world and world.ready and math.abs(world.ground - 10) < 1e-6 and world.top == 90, "street level and highest roof")
+	check(math.abs(world.height(world.center.X, world.center.Z) - 90) < 1e-6 and world.height(300, 0) == 10
+		and world.height(9000, 0) == world.ground, "surface height, and flat ground off the map")
+	check(world.radius > 130 and world.radius <= 480 and #world.peaks >= 3, "reach and peaks")
+	fixture.run.RenderStepped:Fire(1/60)
+	check(fixture.find("StatusLine").Text:find("Whole map", 1, true), "HUD names the map")
+	tower = 10; for _ = 1, 700 do tick() end
+	check(math.abs(world.height(world.center.X, world.center.Z) - 10) < 1e-6 and world.top < 12, "a fallen tower is noticed")
+	rawset(ctx.v4, "Raycast", function() end); for _ = 1, 400 do tick() end
+	check(world.radius == world.radius and (x6.physics_error_count or 0) == errs, "a map with no ground is safe")
+	rawset(ctx.v4, "Raycast", raycast)
+	check(x4.switch_shape("Coronation"), "back to a player shape"); tick(); tick()
+	check(x6.world == nil, "the scan stops with the shape")
 	players.GetPlayers = get_players
 	x1.ShapeCategory = "creatures"
 	check(x4.shuffle_shape(false) and ctx.shape_categories.category(x1.k6) == "creatures", "shuffle stays in the open tab")

@@ -4,13 +4,13 @@ Project Gravity is a Roblox script that grabs unanchored parts and moves them ar
 
 ## Features
 - Grabs unanchored parts automatically
-- Has 131 shapes in ten categories, each with its own [GIF in the gallery](gallery/index.html)
-- 14 server-wide shapes that reach every player at once, or only the ones you target
+- Has 148 shapes in ten categories, each with its own [GIF in the gallery](gallery/index.html)
+- 31 server-wide shapes: 14 that reach every player, or only the ones you target, and 17 that cover the whole map
 - Shuffle, or let Auto Cycle change shape inside the open category
 - Works on both Desktop and Mobile
 - Let's you tweak speed, damping, and other physics live
 - Formation controls in the Advanced panel: slow down or reverse the shape's clock, mix two
-  shapes together, preview a formation with markers before grabbing anything, sort which part
+  shapes together, preview a formation with up to 1,000 markers before grabbing anything, sort which part
   gets which slot, cap how many parts are held, and filter what may be claimed by size, name,
   tag or distance
 - Saves your settings automatically
@@ -20,11 +20,17 @@ Project Gravity is a Roblox script that grabs unanchored parts and moves them ar
 
 ### Server-wide shapes
 
-Fourteen shapes use the whole server as their canvas: **Coronation, Crossfire, Grand
+Fourteen shapes are built around the players: **Coronation, Crossfire, Grand
 Colosseum, Hive Mind, Judgement Pillars, Living Planets, Meteor Census, Roll Call,
 Serpent of Souls, Server Eclipse, Server Siege, Soul Chain, Thousand Hands** and
 **Twister Outbreak**. With targets selected they follow only those players. **Spare
 Friends** leaves your friends out, and the status HUD shows how many players are reached.
+
+Seventeen more are laid over the map itself. They find its rooftops and streets, span all of
+it and flow over the buildings. Nine are giant animals: **Koi Heaven, Sky Whale, Dragon Dance,
+Peacock Throne, World Turtle, Nine-Tailed Fox, Spirit Stag, Crane Flight** and **Monarch
+Migration**. The rest are **Heaven's Mandala, Falling Galaxy, Living Tide, Skyline Weave,
+Eternal Sakura, Mirror City, Moonfall** and **Skyfall Cascade**.
 
 **[See what each one does](docs/SERVER.md).**
 

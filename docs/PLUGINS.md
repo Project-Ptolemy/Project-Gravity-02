@@ -117,6 +117,26 @@ local rank = math.floor((id - 1) / (crowd and crowd.n or 1)) -- this part's plac
 Players come and go, so work from `crowd.n` each time instead of storing it, and never
 write to the table. Selected targets and **Spare Friends** are already applied.
 
+### Map-wide shapes
+
+Set `M.MapWide = true` to receive `x6.world`, a scan of the map that refreshes every five seconds:
+
+| Field | Meaning |
+| --- | --- |
+| `world.center`, `world.radius` | Middle of the map at street level, and its reach (130 to 480 studs) |
+| `world.ground`, `world.top` | Height of the streets and of the highest roof |
+| `world.height(x, z)` | Surface height at any world position; street level off the map |
+| `world.peaks` | Up to eight high points spread over the map, in order around the center. Can be empty |
+
+```lua
+local world = x6.world
+local x, z = world.center.X + dx, world.center.Z + dz
+local target = Vector3.new(x, world.height(x, z) + 6, z) -- drapes over the buildings
+```
+
+Set `ServerWide`, `ContinuousMotion` and `AlwaysProcess` as well, and fall back to `cen` when
+`x6.world` is nil. Never write to it.
+
 `M.FrameTracking = true` evaluates every held part each physics frame and follows its target through the velocity constraint, with global/per-part speed limits. It bypasses ordinary smoothing and integral feedback. Damping softens correction after a displacement while preserving the target's own motion, with consistent recovery across frame rates. Use it with `M.NoBlend = true`, continuous targets and capture from each part's live position; it costs a full part sweep each frame. Cache shared geometry in `px` as Black Hole v2 does. Release, collision policy and pause still apply normally.
 
 ## Circular mobile controls

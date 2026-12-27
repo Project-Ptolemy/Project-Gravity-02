@@ -332,6 +332,163 @@ return function(context)
 	end
 	x7.update_crowd = update_crowd
 
+	-- The map itself, for MapWide shapes: a grid of surface heights found by casting
+	-- rays straight down, a slice per frame, and repeated every few seconds because
+	-- maps get destroyed. Loose parts, characters and invisible walls are looked
+	-- through, so a formation never drapes over its own debris.
+	--
+	-- world.center is the middle of the map at street level, radius its reach, ground
+	-- and top the street and highest roof, height(x, z) the surface at any point, and
+	-- peaks up to eight high points spread over the map, in order around the center.
+	-- The grid stays put while the core walks around on it, so the formation does too.
+	do
+		local SIDE, CELL, RAYS, REPEAT = 21, 48, 40, 5
+		local HALF = (SIDE - 1) / 2 * CELL
+
+		local function surface(x, z, high, params)
+			local from, left = Vector3.new(x, high, z), 1400
+			for _ = 1, 6 do
+				local hit = v4:Raycast(from, Vector3.new(0, -left, 0), params)
+				if not hit then return nil end
+				local part, y = hit.Instance, hit.Position.Y
+				if part and (part:IsA("Terrain") or (part.Anchored and part.CanCollide and part.Transparency < 0.95)) then
+					return y
+				end
+				left = left - (from.Y - y) - 0.1
+				if left <= 0 then return nil end
+				from = Vector3.new(x, y - 0.1, z)
+			end
+			return nil
+		end
+
+		local function finish(world, scan)
+			local sorted, heights = {}, scan.heights
+			for _, y in pairs(heights) do sorted[#sorted + 1] = y end
+			if #sorted == 0 then
+				-- Nothing below: the formation stays where the core was.
+				world.heights, world.x0, world.z0 = {}, scan.x0, scan.z0
+				table.clear(world.peaks)
+				return
+			end
+			table.sort(sorted)
+			local ground = sorted[math.ceil(#sorted * 0.35)]
+			local cells, sx, sz, top = {}, 0, 0, -math.huge
+			for index = 0, SIDE * SIDE - 1 do
+				local y = heights[index]
+				if y and y < ground - 120 then
+					-- A sea floor or pit far below the streets is not part of the map.
+					heights[index] = nil
+				elseif y then
+					local x, z = scan.x0 + index % SIDE * CELL, scan.z0 + math.floor(index / SIDE) * CELL
+					cells[#cells + 1] = Vector3.new(x, y, z)
+					sx, sz, top = sx + x, sz + z, math.max(top, y)
+				end
+			end
+			local cx, cz, spread = sx / #cells, sz / #cells, 0
+			for _, cell in ipairs(cells) do spread = spread + (cell.X - cx) ^ 2 + (cell.Z - cz) ^ 2 end
+			world.heights, world.x0, world.z0 = heights, scan.x0, scan.z0
+			world.goal = Vector3.new(cx, ground, cz)
+			world.goal_radius = math.clamp(math.sqrt(spread / #cells) * 1.3, 130, 480)
+			world.goal_top = top
+			if not world.ready then
+				world.ready = true
+				world.center, world.radius, world.top = world.goal, world.goal_radius, top
+			end
+			-- Height wins, but distance from the peaks already chosen counts too, so a
+			-- flat map still gets points all around it.
+			local peaks = {}
+			for _ = 1, math.min(8, #cells) do
+				local best, best_score = nil, -math.huge
+				for _, cell in ipairs(cells) do
+					local gap = (Vector3.new(cell.X - cx, 0, cell.Z - cz)).Magnitude
+					if gap <= world.goal_radius then
+						for _, other in ipairs(peaks) do
+							gap = math.min(gap, (Vector3.new(cell.X - other.X, 0, cell.Z - other.Z)).Magnitude)
+						end
+						local score = cell.Y + math.min(gap, 240) * 0.5
+						if gap >= CELL * 1.9 and score > best_score then best, best_score = cell, score end
+					end
+				end
+				if not best then break end
+				peaks[#peaks + 1] = best
+			end
+			table.sort(peaks, function(a, b)
+				local p, q = math.atan2(a.Z - cz, a.X - cx), math.atan2(b.Z - cz, b.X - cx)
+				if p ~= q then return p < q end
+				return a.X < b.X
+			end)
+			world.peaks = peaks
+		end
+
+		function x7.update_world(core, ft, real_dt)
+			local world = x6.world
+			if not world then
+				local ground = core.Y - 4
+				world = { center = Vector3.new(core.X, ground, core.Z), radius = 240, ground = ground, top = ground + 40,
+					peaks = {}, heights = {}, x0 = core.X - HALF, z0 = core.Z - HALF, next_scan = -math.huge }
+				function world.height(x, z)
+					local gx, gz = (x - world.x0) / CELL, (z - world.z0) / CELL
+					local flat = world.ground
+					if not (gx >= 0 and gz >= 0 and gx < SIDE - 1 and gz < SIDE - 1) then return flat end
+					local ix, iz = math.floor(gx), math.floor(gz)
+					local fx, fz = gx - ix, gz - iz
+					local grid, at = world.heights, iz * SIDE + ix
+					local near = (grid[at] or flat) * (1 - fx) + (grid[at + 1] or flat) * fx
+					local far = (grid[at + SIDE] or flat) * (1 - fx) + (grid[at + SIDE + 1] or flat) * fx
+					return near * (1 - fz) + far * fz
+				end
+				x6.world = world
+			end
+			local scan = world.scan
+			if not scan then
+				local moved = math.max(math.abs(core.X - world.x0 - HALF), math.abs(core.Z - world.z0 - HALF)) > 320
+				if moved or ft >= world.next_scan or ft < world.next_scan - REPEAT then
+					local params = RaycastParams.new()
+					params.IgnoreWater = true
+					scan = { heights = {}, at = 0, high = core.Y + 400, params = params,
+						x0 = moved and core.X - HALF or world.x0, z0 = moved and core.Z - HALF or world.z0 }
+					world.scan, world.next_scan = scan, ft + REPEAT
+				end
+			end
+			if scan then
+				for _ = 1, math.min(RAYS, SIDE * SIDE - scan.at) do
+					local ok, y = pcall(surface, scan.x0 + scan.at % SIDE * CELL,
+						scan.z0 + math.floor(scan.at / SIDE) * CELL, scan.high, scan.params)
+					if ok and type(y) == "number" and y == y then scan.heights[scan.at] = y end
+					scan.at = scan.at + 1
+				end
+				if scan.at >= SIDE * SIDE then
+					world.scan = nil
+					finish(world, scan)
+				end
+			end
+			if world.goal then
+				local ease = 1 - math.exp(-math.clamp(real_dt or 1 / 60, 0, 0.25) * 1.5)
+				world.center = world.center + (world.goal - world.center) * ease
+				world.radius = world.radius + (world.goal_radius - world.radius) * ease
+				world.top = world.top + (world.goal_top - world.top) * ease
+			end
+			world.ground = world.center.Y
+			return world
+		end
+	end
+
+	-- Whether the shape, the one it blends with, or any shape given to single parts
+	-- carries a flag, so the crowd and the map are only tracked when something reads them.
+	function x7.shape_wants(flag, mod)
+		if mod and mod[flag] then return true end
+		if x1.BlendEnabled then
+			local blend = context.loaded_shapes and context.loaded_shapes[x1.BlendShape]
+			if type(blend) == "table" and blend[flag] then return true end
+		end
+		if x6.pc_mods then
+			for assigned in pairs(x6.pc_mods) do
+				if assigned[flag] then return true end
+			end
+		end
+		return false
+	end
+
 	-- One part's blend weight. At stagger 0 every part carries the global weight. At
 	-- stagger 1 the weight is a front that crosses the formation as the global weight
 	-- goes 0 -> 1, so the parts convert progressively instead of all together -- which
@@ -661,17 +818,8 @@ return function(context)
 			local cur_shape_cfg = x1.S[shape_name] or {}
 			local primary_ready = true
 			local server_wide = cur_shape_mod and cur_shape_mod.ServerWide and true or false
-			local wants_crowd = server_wide
-			if not wants_crowd and x1.BlendEnabled then
-				local blend_mod = context.loaded_shapes and context.loaded_shapes[x1.BlendShape]
-				wants_crowd = type(blend_mod) == "table" and blend_mod.ServerWide and true or false
-			end
-			if not wants_crowd and x6.pc_mods then
-				for mod in pairs(x6.pc_mods) do
-					if mod.ServerWide then wants_crowd = true; break end
-				end
-			end
-			if wants_crowd then update_crowd(c, ft, root_of) else x6.crowd = nil end
+			if x7.shape_wants("ServerWide", cur_shape_mod) then update_crowd(c, ft, root_of) else x6.crowd = nil end
+			if x7.shape_wants("MapWide", cur_shape_mod) then x7.update_world(c, ft, real_dt) else x6.world = nil end
 			if cur_shape_mod and cur_shape_mod.px then
 				local ok, message = pcall(cur_shape_mod.px, sclock, cur_shape_cfg, x6, x9, x1)
 				if not frame_live(frame_core, frame_token) then return end
@@ -2262,6 +2410,7 @@ return function(context)
 			pcall(x6.ghost_folder.Destroy, x6.ghost_folder)
 		end
 		x6.ghosts, x6.ghost_pos, x6.ghost_d, x6.ghost_folder = nil, nil, nil, nil
+		x6.ghost_scale = nil
 	end
 	x6.preview_clear = x4.preview_clear
 
@@ -2274,7 +2423,7 @@ return function(context)
 		if type(want) ~= "number" or want ~= want then
 			want = 40
 		end
-		want = math.floor(math.clamp(want, 4, 200))
+		want = math.floor(math.clamp(want, 4, 1000))
 
 		local folder = x6.ghost_folder
 		if folder and not folder.Parent then
@@ -2302,10 +2451,11 @@ return function(context)
 			end
 			ghosts[i], pos[i], recs[i] = nil, nil, nil
 		end
-		for i = #ghosts + 1, want do
+		-- A slice per frame, so asking for a thousand does not freeze the game.
+		for i = #ghosts + 1, math.min(want, #ghosts + 100) do
 			local part = Instance.new("Part")
 			part.Name = "GRV_GHOST"
-			part.Size = GHOST_SIZE
+			part.Size = GHOST_SIZE * (x6.ghost_scale or 1)
 			-- Anchored is not decoration: x7.e refuses an anchored part, which is what
 			-- keeps the claim sweep running beside these from picking them up.
 			part.Anchored = true
@@ -2330,17 +2480,17 @@ return function(context)
 	function x4.preview_run(ghosts, pos, recs, want, clock, cen, f2, cfg, real_dt)
 		local step = real_dt or (1 / 60)
 		local bf2, bcfg, bwb, bs = x6.bl_f2, x6.bl_cfg, x6.bl_w or 0, x6.bl_s or 0
+		local sum, shown = ZERO_VECTOR, 0
 		for i = 1, want do
 			local part = ghosts[i]
 			local rec = recs[i]
 			if part and rec then
 				rec.slot, rec.slot_n = i, want
 				local pt = pos[i] or cen
-				-- Written before the shape runs, so a shape that reads p.Position sees the
-				-- position this preview is actually tracking. The authoritative copy stays
-				-- in Lua: reading it back off the instance would integrate whatever the
-				-- engine rounded into the next step.
-				part.Position = pt
+				-- The marker already stands at pt: the end of this loop put it there, so a
+				-- shape that reads p.Position sees the position being tracked. The
+				-- authoritative copy stays in Lua, because reading it back off the instance
+				-- would integrate whatever the engine rounded into the next step.
 				local ok, delta, pure = pcall(f2, part, cen, rec, clock, cfg, x1, x6, x9)
 				if not ok then
 					delta, pure = nil, nil
@@ -2410,6 +2560,25 @@ return function(context)
 				end
 				pos[i] = np
 				part.Position = np
+				sum, shown = sum + np, shown + 1
+			end
+		end
+		-- A marker sized for a shape around the player is a speck on one that spans the
+		-- map, so they grow with the formation. Checked twice a second, and rewritten only
+		-- for a clear change, because it touches every marker.
+		x6.ghost_tick = (x6.ghost_tick or 0) + 1
+		if shown > 0 and x6.ghost_tick % 30 == 0 then
+			local middle, spread = sum / shown, 0
+			for i = 1, shown do
+				if pos[i] then spread = spread + (pos[i] - middle).Magnitude end
+			end
+			local scale = math.clamp(spread / shown / 55, 1, 5)
+			local now = x6.ghost_scale or 1
+			if scale > now * 1.25 or scale < now * 0.8 then
+				x6.ghost_scale = scale
+				for i = 1, shown do
+					if ghosts[i] then ghosts[i].Size = GHOST_SIZE * scale end
+				end
 			end
 		end
 		return want

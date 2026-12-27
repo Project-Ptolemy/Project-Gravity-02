@@ -575,8 +575,11 @@ return function(context)
 					tgt = "Self"
 				end
 				-- A server-wide shape follows a crowd, so name how many it is reaching.
+				-- A map-wide one is laid over the map instead.
 				local crowd = x6.crowd
-				if crowd then
+				if x6.world then
+					tgt = "Whole map"
+				elseif crowd then
 					tgt = crowd.empty and "Nobody in reach"
 						or (crowd.n == 1 and "1 player" or crowd.n .. " players")
 				end
@@ -970,7 +973,7 @@ return function(context)
 				end
 				save_settings()
 			end, "Shows the shape with markers, no parts needed.")
-			es(ac, "Ghost Count", 4, 200, x1.PreviewCount or 40, function(v)
+			es(ac, "Ghost Count", 4, 1000, x1.PreviewCount or 40, function(v)
 				x1.PreviewCount = v
 				save_settings()
 			end, true)

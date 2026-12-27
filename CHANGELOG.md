@@ -1,5 +1,11 @@
 # Changelog
 
+## December 27, 2026 - Map-wide shapes and giant animals
+
+- Add 17 server-wide shapes that cover the map instead of following players. Nine are giant animals: Koi Heaven, Sky Whale, Dragon Dance, Peacock Throne, World Turtle, Nine-Tailed Fox, Spirit Stag, Crane Flight and Monarch Migration. The others are Heaven's Mandala, Falling Galaxy, Living Tide, Skyline Weave, Eternal Sakura, Mirror City, Moonfall and Skyfall Cascade.
+- Scan the map for its size, streets and rooftops while one of them is active, so formations flow over buildings and notice when they fall. Plugins can read the scan with `M.MapWide`.
+- Raise the formation preview's Ghost Count limit from 200 to 1,000. Markers are added over a few frames and grow with the formation, so map-sized shapes can be seen.
+
 ## December 27, 2026 - Server-wide shapes, categories and a rebuilt website
 
 - Add 14 server-wide shapes that reach every player, or only the ones you target: Coronation, Crossfire, Grand Colosseum, Hive Mind, Judgement Pillars, Living Planets, Meteor Census, Roll Call, Serpent of Souls, Server Eclipse, Server Siege, Soul Chain, Thousand Hands and Twister Outbreak.

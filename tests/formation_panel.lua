@@ -149,7 +149,7 @@ for _, tree in ipairs({
 		{ "Time Scale", "slider", -3, 3 },
 		{ "Blend Weight", "slider", 0, 100 },
 		{ "Blend Stagger", "slider", 0, 100 },
-		{ "Ghost Count", "slider", 4, 200 },
+		{ "Ghost Count", "slider", 4, 1000 },
 		{ "Target Parts", "slider", 0, 5000 },
 		{ "Min Part Size", "slider", 0, 200 },
 		{ "Max Part Size", "slider", 0, 500 },

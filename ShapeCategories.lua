@@ -4,10 +4,14 @@
 local M = {}
 
 M.order = {
-	{ id = "server", name = "Server-wide", desc = "Reach every player at once, or only the ones you target.", shapes = {
-		"Coronation", "Crossfire", "Grand Colosseum", "Hive Mind", "Judgement Pillars", "Living Planets",
-		"Meteor Census", "Roll Call", "Serpent of Souls", "Server Eclipse", "Server Siege", "Soul Chain",
-		"Thousand Hands", "Twister Outbreak",
+	{ id = "server", name = "Server-wide", desc = "Fill the whole server: every player at once, or the entire map.", shapes = {
+		"Coronation", "Crane Flight", "Crossfire", "Dragon Dance", "Eternal Sakura",
+		"Falling Galaxy", "Grand Colosseum", "Heaven's Mandala", "Hive Mind", "Judgement Pillars",
+		"Koi Heaven", "Living Planets", "Living Tide", "Meteor Census", "Mirror City",
+		"Monarch Migration", "Moonfall", "Nine-Tailed Fox", "Peacock Throne", "Roll Call",
+		"Serpent of Souls", "Server Eclipse", "Server Siege", "Sky Whale", "Skyfall Cascade",
+		"Skyline Weave", "Soul Chain", "Spirit Stag", "Thousand Hands", "Twister Outbreak",
+		"World Turtle",
 	} },
 	{ id = "disasters", name = "Disasters", desc = "Storms, waves, eruptions and falling rock.", shapes = {
 		"Avalanche Front", "Eruption", "Extinction Comet", "Faultline", "Floodgate", "Killer",

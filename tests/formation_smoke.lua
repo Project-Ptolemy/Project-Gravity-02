@@ -582,7 +582,8 @@ for _, tree in ipairs({
 
 		-- Out of range, because the slider is not the only thing that can write this.
 		x1.PreviewCount = 9999
-		check(x4.preview_step(0, cen, drift, {}, 1 / 60) == 200, T .. "the pool is capped at 200")
+		check(x4.preview_step(0, cen, drift, {}, 1 / 60) == 1000, T .. "the pool is capped at 1000")
+		check(#x6.ghosts <= 106, T .. "and grows a slice at a time")
 		x1.PreviewCount = 0
 		check(x4.preview_step(0, cen, drift, {}, 1 / 60) == 4, T .. "and floored at 4")
 

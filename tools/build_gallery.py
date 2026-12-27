@@ -15,7 +15,7 @@ from render_clips import OUT, ROOT, categories, slug  # noqa: E402
 from shape_catalog import CAPTIONS  # noqa: E402
 
 GALLERY, HOME = ROOT / "gallery" / "index.html", ROOT / "index.html"
-COVERS = {"server": "Soul Chain", "disasters": "Tsunami", "creatures": "Phoenix Ascendant", "cosmic": "Black Hole v2", "machines": "Astral Clockwork",
+COVERS = {"server": "Dragon Dance", "disasters": "Tsunami", "creatures": "Phoenix Ascendant", "cosmic": "Black Hole v2", "machines": "Astral Clockwork",
           "weapons": "Ragnarok Hammer", "structures": "Void Cathedral", "geometry": "Torus Knot", "anime": "Goro Goro no Mi", "tools": "Mech Suit"}
 BRAND = '<svg viewBox="0 0 30 32" fill="none" aria-hidden="true"><path d="m15 2 12 7-12 7L3 9Z M3 16l12 7 12-7M3 23l12 7 12-7" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/></svg>'
 

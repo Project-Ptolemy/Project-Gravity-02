@@ -87,7 +87,7 @@ do
 	-- that looks like a bug rather than a default.
 	local x2 = cfg().x2
 	check(x2[x1.BlendShape] ~= nil, "the default BlendShape is a registered shape")
-	check(x1.PreviewCount >= 4 and x1.PreviewCount <= 200,
+	check(x1.PreviewCount >= 4 and x1.PreviewCount <= 1000,
 		"PreviewCount's default is inside the range the runtime clamps to")
 end
 
@@ -274,7 +274,7 @@ for _, path in ipairs({ "UI.lua", "mobilever/UI.lua" }) do
 	has('"Time Scale", %-3, 3', "Time Scale has the same range in both trees")
 	has('"Blend Weight", 0, 100', "and Blend Weight")
 	has('"Blend Stagger", 0, 100', "and Blend Stagger")
-	has('"Ghost Count", 4, 200', "and Ghost Count")
+	has('"Ghost Count", 4, 1000', "and Ghost Count")
 	has('"Target Parts", 0, 5000', "and Target Parts")
 	has('"Min Part Size", 0, 200', "and Min Part Size")
 	has('"Max Part Size", 0, 500', "and Max Part Size")

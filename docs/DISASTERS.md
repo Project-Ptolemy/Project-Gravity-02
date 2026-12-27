@@ -3,7 +3,7 @@
 **Tsunami and Killer follow [the original sketches](media/sketches/).** Ten more formations
 join them in the desktop and mobile shape selectors, bringing the active catalog
 to 87 at their introduction. The [thirty vast formations](VAST.md) expanded it to
-117, and the [server-wide shapes](SERVER.md) to 131. These are large moving arrangements of the mixed bricks, beams and panels
+117, and the [server-wide shapes](SERVER.md) to 148. These are large moving arrangements of the mixed bricks, beams and panels
 available in Natural Disaster Survival.
 
 Each has seven controls. Move the existing core to position the action; the shape
