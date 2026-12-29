@@ -2764,7 +2764,7 @@ return function(context)
 		if not name or not x2[name] then
 			return false
 		end
-		local mod = get_shape(name)
+		local mod = get_shape(name, true)
 		if x6.torn_down then return false end
 		if not mod then
 			x7.n("Sys", "Could not load " .. tostring(name), 3)

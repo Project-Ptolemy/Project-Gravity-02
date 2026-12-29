@@ -97,8 +97,8 @@ local spin_conn = v3.RenderStepped:Connect(function(dt)
 end)
 
 local loading_text = Instance.new("TextLabel", loading_sg)
-loading_text.Size = UDim2.new(0, 100, 0, 20)
-loading_text.Position = UDim2.new(0.5, -50, 0.5, 25)
+loading_text.Size = UDim2.new(0, 200, 0, 20)
+loading_text.Position = UDim2.new(0.5, -100, 0.5, 25)
 loading_text.BackgroundTransparency = 1
 loading_text.Text = "LOADING..."
 loading_text.TextColor3 = Color3.fromRGB(200, 200, 200)
@@ -115,32 +115,63 @@ getgenv()._GRAVITY_BRANCH = nil
 if type(BRANCH) ~= "string" or not BRANCH:match("^[%w_%-]+$") then BRANCH = "main" end
 local BASE_URL = "https://raw.githubusercontent.com/Project-Ptolemy/Project-Gravity-02/" .. BRANCH .. "/"
 
-local function safe_http_get(url)
-	local cache_buster = "?cb=" .. tostring(math.random(1000000, 9999999))
-	local fetch_url = url .. cache_buster
-	local success, result = pcall(function()
-		return game:HttpGet(fetch_url)
-	end)
-	if success and type(result) == "string" then
-		return result
+local function pause(seconds)
+	if task and task.wait then task.wait(seconds) end
+end
+
+-- One attempt. Returns the body, or nil, a reason and whether the file is missing.
+local function fetch_once(url)
+	-- Some executors return an error page as the body instead of throwing.
+	local function check(body)
+		if type(body) ~= "string" or body == "" then return nil, "Empty response" end
+		local status = body:match("^(%d%d%d): ")
+		if status then return nil, body:sub(1, 80), status == "404" end
+		return body
 	end
+	local fetch_url = url .. "?cb=" .. tostring(math.random(1000000, 9999999))
+	local ok, result = pcall(function() return game:HttpGet(fetch_url) end)
+	local body, reason, missing
+	if ok then body, reason, missing = check(result)
+	else reason, missing = tostring(result), tostring(result):find("404", 1, true) ~= nil end
+	if body or missing then return body, reason, missing end
 	local req = (type(request) == "function" and request) or (type(http) == "table" and http.request) or (type(syn) == "table" and syn.request)
 	if req then
-		local s, r = pcall(function()
-			return req({Url = fetch_url, Method = "GET"})
-		end)
-		if s and type(r) == "table" and type(r.Body) == "string" then
-			return r.Body
+		local sent, response = pcall(req, { Url = fetch_url, Method = "GET" })
+		if sent and type(response) == "table" then
+			local status = tonumber(response.StatusCode)
+			if status and (status < 200 or status > 299) then return nil, "HTTP " .. status, status == 404 end
+			return check(response.Body)
 		end
 	end
-	return nil
+	return nil, reason
+end
+
+-- A dropped connection or a rate limit usually clears within a second or two, and
+-- one failed file used to cost the whole session. A missing file is not retried.
+local RETRY_WAITS = { 0.5, 1.5 }
+local function safe_http_get(url)
+	local body, reason, missing
+	for attempt = 1, #RETRY_WAITS + 1 do
+		body, reason, missing = fetch_once(url)
+		if body or missing or getgenv()._GRAVITY_SESSION_ID ~= SESSION_ID then break end
+		if RETRY_WAITS[attempt] then pause(RETRY_WAITS[attempt]) end
+	end
+	return body, reason
+end
+
+-- The loading screen is gone by the time anyone wonders what happened, and warn
+-- only reaches the console.
+local function announce_failure(text)
+	pcall(function()
+		v5:SetCore("SendNotification", { Title = "Project Gravity could not start", Text = text, Duration = 8 })
+	end)
 end
 
 local function load_module(path)
 	if getgenv()._GRAVITY_SESSION_ID ~= SESSION_ID then return nil end
-	local code = safe_http_get(BASE_URL .. path)
+	local code, reason = safe_http_get(BASE_URL .. path)
 	if getgenv()._GRAVITY_SESSION_ID ~= SESSION_ID then return nil end
-	if code and not string.match(code, "^404: Not Found") then
+	if code then
 		local compiled, func, err = pcall(loadstring, code, path)
 		if compiled and type(func) == "function" then
 			local ran, result = pcall(func)
@@ -152,10 +183,11 @@ local function load_module(path)
 		warn("Syntax error in module " .. path .. ": " .. tostring(compiled and err or func))
 		return nil
 	end
-	warn("Failed to download module: " .. path)
+	warn("Failed to download module: " .. path .. " (" .. tostring(reason) .. ")")
 	return nil
 end
 
+loading_text.Text = "LOADING SETTINGS"
 local config = load_module("config.lua")
 local plugin_controls = load_module("PluginControls.lua")
 local custom_shapes = load_module("CustomShapes.lua")
@@ -177,6 +209,7 @@ if type(config) ~= "table" or type(config.x1) ~= "table" or type(config.x2) ~= "
 		pcall(function() loading_sg:Destroy() end)
 	end
 	warn("Project Gravity: could not load configuration or shape support -- aborting.")
+	if getgenv()._GRAVITY_SESSION_ID == SESSION_ID then announce_failure("A file did not download. Check your connection, then run it again.") end
 	return
 end
 local x1 = config.x1
@@ -368,6 +401,7 @@ if not serialization or type(serialization.sanitize) ~= "function" or type(seria
 		pcall(function() loading_sg:Destroy() end)
 	end
 	warn("Project Gravity: could not load math/serialization.lua -- aborting.")
+	if getgenv()._GRAVITY_SESSION_ID == SESSION_ID then announce_failure("A file did not download. Check your connection, then run it again.") end
 	return
 end
 local sanitize = serialization.sanitize
@@ -494,38 +528,55 @@ if setfpscap then
 	end)
 end
 
-local function get_shape(name)
+local function fetch_shape(name)
+	if local_shapes[name] then
+		local read_ok, code = pcall(readfile, local_shapes[name])
+		if read_ok then return compile_shape(code, name) end
+		return nil, "Failed to read local shape file: " .. tostring(code)
+	end
+	local code, reason = safe_http_get(BASE_URL .. "shapes/" .. HttpService:UrlEncode(name) .. ".lua")
+	if code then return compile_shape(code, name) end
+	return nil, reason or "HTTP request failed"
+end
+
+-- The physics loop asks for the current shape every frame and the preloader asks
+-- for all of them, so one name can be wanted several times at once. The first caller
+-- downloads it and the others wait: two copies of a module would each hold their own
+-- state. A failure is not asked for again until its wait has passed, which doubles
+-- each time. Pass retry for a deliberate request, such as a click on the shape.
+local loading_shapes, shape_failures = {}, {}
+local function get_shape(name, retry)
 	if getgenv()._GRAVITY_SESSION_ID ~= SESSION_ID then return nil end
 	if type(name) ~= "string" or not x2[name] then return nil end
-	if not loaded_shapes[name] then
-		local shape, reason
-
-		if local_shapes and local_shapes[name] then
-			local read_ok, code = pcall(readfile, local_shapes[name])
-			if read_ok then shape, reason = compile_shape(code, name)
-			else reason = "Failed to read local shape file: " .. tostring(code) end
-		else
-			local url = BASE_URL .. "shapes/" .. HttpService:UrlEncode(name) .. ".lua"
-			local code = safe_http_get(url)
-			if code and string.match(code, "^404: Not Found") then
-				code = nil
-				reason = "Not found on the server"
-			end
-			if code then
-				shape, reason = compile_shape(code, name)
-			elseif not reason then
-				reason = "HTTP Request Failed"
-			end
+	if loaded_shapes[name] then return loaded_shapes[name] end
+	if loading_shapes[name] then
+		local deadline = os.clock() + 30
+		while loading_shapes[name] and os.clock() < deadline do
+			if getgenv()._GRAVITY_SESSION_ID ~= SESSION_ID or not (task and task.wait) then return nil end
+			task.wait()
 		end
-
-		if getgenv()._GRAVITY_SESSION_ID ~= SESSION_ID then return nil end
-		if shape then
-			loaded_shapes[name] = shape
-		else
-			warn("Failed to load shape: " .. tostring(name) .. " Error: " .. tostring(reason))
-		end
+		return loaded_shapes[name]
 	end
-	return loaded_shapes[name]
+	local failure = shape_failures[name]
+	if failure and not retry and os.clock() < failure.next then return nil end
+	loading_shapes[name] = true
+	local ran, shape, reason = pcall(fetch_shape, name)
+	loading_shapes[name] = nil
+	if not ran then shape, reason = nil, shape end
+	if getgenv()._GRAVITY_SESSION_ID ~= SESSION_ID then return nil end
+	if loaded_shapes[name] then return loaded_shapes[name] end -- imported meanwhile
+	if shape then
+		loaded_shapes[name], shape_failures[name] = shape, nil
+		-- The panel was built without this shape's settings; it has them now.
+		if failure and name == x1.k6 and context and context.x5 and context.x5.up and task and task.defer then
+			task.defer(function() if context.x5 and context.x5.up then pcall(context.x5.up) end end)
+		end
+		return shape
+	end
+	local delay = failure and math.min(failure.delay * 2, 60) or 5
+	shape_failures[name] = { delay = delay, next = os.clock() + delay }
+	warn("Failed to load shape: " .. name .. " Error: " .. tostring(reason))
+	return nil
 end
 
 local x6 = {
@@ -563,6 +614,7 @@ local x6 = {
 	f1_connections = {},
 }
 
+loading_text.Text = "LOADING SHAPES"
 get_shape(x1.k6)
 
 coroutine.wrap(function()
@@ -578,22 +630,24 @@ coroutine.wrap(function()
 		if rank[a] ~= rank[b] then return rank[a] < rank[b] end
 		return a < b
 	end)
-	for _, mn in ipairs(wanted) do
-		-- Stop if the session was torn down or superseded while we were waiting.
-		-- This loop runs for ten seconds or more, so it easily outlives a
-		-- re-execution, and anything it loaded afterwards was never cleaned up.
-		if x6.torn_down or getgenv()._GRAVITY_SESSION_ID ~= SESSION_ID then
-			return
-		end
-		if mn ~= x1.k6 then
-			pcall(function()
-				get_shape(mn)
-			end)
-			if task and task.wait then
-				task.wait(0.05)
+	-- A few at a time: one by one, the last shape was ready half a minute in.
+	local position = 0
+	local function worker()
+		while true do
+			-- Stop if the session was torn down or superseded while waiting. This
+			-- easily outlives a re-execution, and anything it loaded afterwards
+			-- would never be cleaned up.
+			if x6.torn_down or getgenv()._GRAVITY_SESSION_ID ~= SESSION_ID then return end
+			position = position + 1
+			local name = wanted[position]
+			if not name then return end
+			if not loaded_shapes[name] then
+				pcall(get_shape, name)
+				pause(0.05)
 			end
 		end
 	end
+	for _ = 1, 4 do coroutine.wrap(worker)() end
 end)()
 
 -- One motion vocabulary for the whole interface. Every tween in UI.lua and
@@ -812,6 +866,7 @@ context.destroy = destroy
 getgenv()._GRAVITY_DESTROY = destroy
 
 local success, err = pcall(function()
+	loading_text.Text = "LOADING INTERFACE"
 	local UI_builder = load_module(SUB_DIR .. "UI.lua")
 	if not UI_builder then error("Failed to load UI") end
 	if x6.torn_down then return end
@@ -819,6 +874,7 @@ local success, err = pcall(function()
 	if x6.torn_down then return end
 	context.x5 = x5
 
+	loading_text.Text = "LOADING ENGINE"
 	local system_builder = load_module("System.lua")
 	if not system_builder then error("Failed to load System") end
 	if x6.torn_down then return end
@@ -880,6 +936,7 @@ end
 if not success then
 	destroy()
 	warn("Project Gravity Initialization Failed: " .. tostring(err))
+	announce_failure(tostring(err):sub(1, 120) .. ". Check your connection, then run it again.")
 else
 	getgenv()._GRAVITY_SESSION_ID = SESSION_ID
 	-- Live integration handle. Consumers resolve it for each action so a reload
