@@ -71,6 +71,7 @@ for _, mobile in ipairs({ false, true }) do
 	local data = x6.a[part]
 	local function reset(damping, override)
 		data.last_target_pos, data.sys_last_t, data.integral = nil, nil, Vector3.zero
+		data.correction, data.target_vel, data.target_dt, data.target_jumped = nil, nil, nil, nil
 		data.vl, data.trans_vl, data.pc_mode = nil, nil, nil
 		data.pc_phys = override ~= nil and { Damping = override } or nil
 		part.Position, part.AssemblyLinearVelocity = Vector3.new(0, 120, 0), Vector3.new(100, 0, 0)
@@ -193,6 +194,35 @@ for _, mobile in ipairs({ false, true }) do
 		tick(1/30)
 	end
 	check(near(part.Position, target), label .. ": high-gain bucket reaches the requested position")
+	-- An ordinary orbit at the shipped settings. Without the feedforward staying
+	-- outside the smoothing filter and leading its turn, this trails by studs.
+	local angle, jump = 0, 0
+	mod.f2 = function(p)
+		local goal = Vector3.new(math.cos(angle) * 40 + jump, 120, math.sin(angle) * 40)
+		return (goal - p.Position) * 3, goal
+	end
+	for _, fps in ipairs({ 30, 60, 144 }) do
+		reset(0.5)
+		x1.k7, x1.k8, x1.Ki, x1.MaxSpeed = 4, 0.8, 0.1, 500
+		local worst = 0
+		for frame = 1, fps * 8 do
+			angle = angle + 1.5 / fps
+			tick(1 / fps)
+			local velocity = data.lv.VectorVelocity
+			if frame > fps * 6 then
+				worst = math.max(worst, math.abs(Vector3.new(part.Position.X, 0, part.Position.Z).Magnitude - 40))
+			end
+			part.Position += velocity / fps
+		end
+		check(worst < 0.75, label .. ": parts hold an orbit's radius at " .. fps .. " Hz")
+		-- A target that wraps round must not be mistaken for enormous motion.
+		jump = 400
+		for _ = 1, 4 do tick(1 / fps) end
+		check(data.lv.VectorVelocity.Magnitude <= 500 + 1e-6, label .. ": a wrapped target respects the speed cap")
+		check(math.abs((data.target_vel or Vector3.zero).Magnitude - 60) < 5, label .. ": a wrapped target keeps the motion it had")
+		jump = 0
+	end
+	x1.k7, x1.k8, x1.Ki, x1.MaxSpeed = 4, 1, 0, 5000
 	local center
 	mod.f2 = function(_, c) center = c; return Vector3.zero end
 	x1.k7, x1.AnchorSelf, x1.PredictiveTracking = 1, true, true

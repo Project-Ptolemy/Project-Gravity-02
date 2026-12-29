@@ -53,6 +53,34 @@ function M.tracking_velocity(position, target, feedforward, seconds, response, l
 	)
 end
 
+-- The velocity a part should hold until its next update so that it stays on a
+-- moving target. The difference between two samples is the target's velocity half
+-- a sample ago, while the command covers the time still to come. On a curve that
+-- gap is a constant outward drift, so carry the measured turn forward to the
+-- middle of the hold. History lives on d and is dropped by clear_tracking.
+function M.lead_velocity(d, target, seconds, hold, limit)
+	local last, previous = d.last_target_pos, d.target_vel
+	if not last then return Vector3.zero end
+	local x, y, z = target.X - last.X, target.Y - last.Y, target.Z - last.Z
+	if x*x + y*y + z*z > (2 * limit * seconds) ^ 2 and not d.target_jumped then
+		-- Far faster than any part can move: the target wrapped round or was moved,
+		-- so keep the motion it had. Twice in a row means it really is that fast.
+		d.target_jumped = true
+		return previous or Vector3.zero
+	end
+	d.target_jumped = nil
+	local velocity = bounded_rate(x, y, z, seconds, limit)
+	local before = d.target_dt or seconds
+	d.target_vel, d.target_dt = velocity, seconds
+	if not previous then return velocity end
+	local turn = (velocity - previous) * ((seconds + hold) / (seconds + before))
+	-- A steady curve changes direction a little each sample. A change as large as
+	-- the motion itself is a corner or noise, and must not be continued.
+	local size, speed = turn.Magnitude, velocity.Magnitude
+	if size >= speed then return velocity end
+	return velocity + turn * math.min(1, 2 * (1 - size / speed))
+end
+
 -- A position command persists until this slot's next update. Limit its
 -- closing speed along the remaining displacement while preserving motion
 -- across the path and the target's own velocity.
@@ -125,7 +153,8 @@ end
 
 local function clear_tracking(d)
 	d.vl, d.trans_vl, d.last_target_pos, d.sys_last_t = nil, nil, nil, nil
-	d.parked = nil
+	d.parked, d.correction = nil, nil
+	d.target_vel, d.target_dt, d.target_jumped = nil, nil, nil
 	d.integral = Vector3.zero
 end
 M.clear_tracking = clear_tracking

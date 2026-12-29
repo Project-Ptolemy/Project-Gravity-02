@@ -64,7 +64,7 @@ for _, mobile in ipairs({ false, true }) do
 	for _, smoothing in ipairs({ -3, 2, 0 / 0, math.huge }) do
 		x1.k8 = smoothing
 		data[1].pc_phys = { k8 = smoothing }
-		for _, d in ipairs(data) do d.vl = Vector3.new(10, 0, 0) end
+		for _, d in ipairs(data) do d.vl, d.correction = Vector3.new(10, 0, 0), Vector3.new(10, 0, 0) end
 		tick()
 		for _, d in ipairs(data) do
 			check(Physics.finite_vector(d.lv.VectorVelocity) and d.lv.VectorVelocity.X >= 0 and d.lv.VectorVelocity.X <= 10.00001,

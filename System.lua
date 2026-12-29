@@ -522,6 +522,7 @@ return function(context)
 		d.nx, d.ny, d.nz = nil, nil, nil
 		d.phase, d.phase2, d.radial_phase = nil, nil, nil
 		d.last_t, d.sys_last_t, d.last_target_pos = nil, nil, nil
+		d.correction, d.target_vel, d.target_dt, d.target_jumped = nil, nil, nil, nil
 		d.hit_wall, d.hover_anchor, d.cursed_hover_mode = nil, nil, nil
 		-- room_slot is the field ROOM Ope Ope no Mi actually parks; the two names after
 		-- it are left over from an earlier version of that shape and are written by
@@ -1384,8 +1385,13 @@ return function(context)
 					if liftoff_limit then limit = math.min(limit, liftoff_limit) end
 					if d.ease_t then limit = ShapePhysics.ease_limit(d, ft, limit) end
 					local target_velocity = ZERO_VECTOR
-					if pure_target_pos and d.last_target_pos and d.sys_last_t then
-						target_velocity = ShapePhysics.target_velocity(d.last_target_pos, pure_target_pos, sample_dt, limit)
+					local hold_dt = real_dt * (pc and 1 or et)
+					if pure_target_pos and d.sys_last_t then
+						if not frame_tracking then
+							target_velocity = ShapePhysics.lead_velocity(d, pure_target_pos, sample_dt, hold_dt, limit)
+						elseif d.last_target_pos then
+							target_velocity = ShapePhysics.target_velocity(d.last_target_pos, pure_target_pos, sample_dt, limit)
+						end
 					end
 					d.last_target_pos = pure_target_pos
 					d.sys_last_t = ft
@@ -1401,7 +1407,7 @@ return function(context)
 					-- Solve drag implicitly: subtracting last frame's measured velocity
 					-- makes damping above 1 reverse direction and amplify oscillation.
 					-- Dampen positional correction, retaining the target's own motion.
-					tv = tv * cur_damping_scale + target_velocity
+					tv = tv * cur_damping_scale
 
 					local cur_sm = sm_alpha
 					local pc_sm = d.pc_phys and d.pc_phys.k8
@@ -1416,7 +1422,11 @@ return function(context)
 					elseif not force_smooth and math.abs(sample_dt - real_dt) > 1e-6 then
 						cur_sm = ShapePhysics.response(smoothing, sample_dt)
 					end
-					local vl = d.vl and d.vl:Lerp(tv, cur_sm) or tv
+					-- Smooth the correction alone. Filtering the target's own motion as
+					-- well makes every part trail a moving shape by the filter's delay.
+					local correction = d.correction and d.correction:Lerp(tv, cur_sm) or tv
+					d.correction = ShapePhysics.clamp_velocity(correction, limit)
+					local vl = correction + target_velocity
 					if frame_tracking and pure_target_pos then
 						-- Follow the orbit's movement exactly while damping only recovery
 						-- from displacement. Exponential response keeps that recovery
@@ -1432,7 +1442,6 @@ return function(context)
 					end
 
 					if pure_target_pos and not frame_tracking then
-						local hold_dt = real_dt * (pc and 1 or et)
 						vl = ShapePhysics.limit_approach(vl, target_velocity, p_pos, pure_target_pos, hold_dt)
 					end
 					if part_is_point_impact then
@@ -2619,12 +2628,7 @@ return function(context)
 			-- whole fall's worth of displacement by one frame injects thousands of
 			-- studs/s -- the same re-seat fling f3_body's target-velocity clamp
 			-- exists to stop. Clearing them makes enabling a fresh lift-off.
-			d.vl = nil
-			d.trans_vl = nil
-			d.last_target_pos = nil
-			d.sys_last_t = nil
-			d.parked = nil
-			d.integral = Vector3.zero
+			ShapePhysics.clear_tracking(d)
 			-- The cached terms above are Lua-side; these are the live properties the
 			-- engine is still holding. f3 returns early while disabled, so nothing
 			-- overwrites them, and MaxForce goes back to x1.k4 (math.huge) here --

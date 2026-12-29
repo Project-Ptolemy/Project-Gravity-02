@@ -101,7 +101,10 @@ function M.f2(p, cen, d, t, c, x1, x6, x9)
 		local history = beam.history
 		local hist_len = #history
 		if trail_idx <= hist_len then
-			target_pos = history[trail_idx]
+			-- The trail gains a point every 12 studs. Slide between points as the
+			-- head approaches the next one, or the whole tail moves in steps.
+			local lead = math.min((beam.pos - history[1]).Magnitude / 12, 1)
+			target_pos = history[trail_idx]:Lerp(history[trail_idx - 1] or beam.pos, lead)
 		else
 			local last_pt = history[hist_len] or beam.pos
 			target_pos = last_pt - (beam.dir * ((trail_idx - hist_len) * spacing * 3))
