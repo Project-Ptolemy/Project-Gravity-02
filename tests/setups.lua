@@ -49,6 +49,7 @@ for _, mobile in ipairs({ false, true }) do
 	ctx.x4.switch_shape("Tsunami")
 	x2.Tsunami.k11, x1.Damping, x1.TimeScale, x1.SlotMode = 260, 2, -1, "Distance"
 	x1.BlendEnabled, x1.BlendShape, x1.BlendWeight, x2["Black Hole"].k11 = true, "Black Hole", 40, 55
+	ctx.x5.show("setups")
 	assert(fixture.find("SetupName")).Text = "  My wave \n"
 	assert(fixture.find("SaveSetup")).MouseButton1Click:Fire()
 	check(#setups.list() == 1 and setups.list()[1].name == "My wave", "the typed name is trimmed")
@@ -97,6 +98,7 @@ for _, mobile in ipairs({ false, true }) do
 
 	-- One shape back to its defaults.
 	x2.Tsunami.k11, x2["Black Hole"].k11 = 111, 77
+	ctx.x5.show("shapes")
 	ctx.x5.up()
 	local reset
 	for _, inst in ipairs(fixture.instances) do
@@ -108,6 +110,7 @@ for _, mobile in ipairs({ false, true }) do
 	-- Deleting asks once, and the list survives a restart.
 	local count = #setups.list()
 	task.delay = function() end
+	ctx.x5.show("setups")
 	local close = assert(fixture.find("DeleteSetup"))
 	close.MouseButton1Click:Fire()
 	check(#setups.list() == count and close.Text == "Sure?", "the first press only asks")
@@ -126,6 +129,7 @@ for _, mobile in ipairs({ false, true }) do
 	check(#ctx.setups.list() == 1, "damaged entries are skipped")
 	ctx.x1.SimpleMode = true
 	ctx.x5.up()
+	ctx.x5.show("setups")
 	check(fixture.find("SaveSetup") == nil, "the simplified panel stays simple")
 	ctx.destroy()
 end

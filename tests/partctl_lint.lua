@@ -246,7 +246,7 @@ do
 	check(x1.PartCtlGridSnap == 0, "Grid Snap is off by default")
 end
 
-for _, path in ipairs({ "UI.lua", "mobilever/UI.lua" }) do
+for _, path in ipairs({ "UI.lua" }) do
 	local src = slurp(path)
 	check(src:find("pc_assign") ~= nil, path .. ": the panel calls pc_assign")
 	check(src:find("pc_clear") ~= nil, path .. ": the panel can clear the selection")
@@ -267,8 +267,9 @@ for _, path in ipairs({ "UI.lua", "mobilever/UI.lua" }) do
 	check(src:find("PartCtlEnabled%s*=%s*v") ~= nil, path .. ": the stay-armed toggle is wired")
 	local sets = 0
 	for _ in src:gmatch("x6%.pc_active%s*=") do sets = sets + 1 end
-	-- Construction (reset), the close button, and the panel button.
-	check(sets == 3, ("%s: every visibility path sets pc_active (%d/3)"):format(path, sets))
+	-- Construction resets it; after that one function decides, for every way of showing
+	-- or hiding the page.
+	check(sets == 2, ("%s: pc_active has one owner (%d writes)"):format(path, sets))
 
 	-- The bulk selection helpers have to be reachable, or they exist and no user can
 	-- get at them -- and on the mobile tree they are the only bulk selection there is.
@@ -289,7 +290,7 @@ for _, path in ipairs({ "UI.lua", "mobilever/UI.lua" }) do
 	check(src:find("x1%.PartCtlGridSnap%s*=%s*v") ~= nil, path .. ": Grid Snap has a slider")
 
 	-- "Overridden: 7" does not say what those seven are doing.
-	check(src:find("Pin %%d") ~= nil, path .. ": the panel breaks the override count down by mode")
+	check(src:find("%%d pinned") ~= nil, path .. ": the panel breaks the override count down by mode")
 end
 
 print(("\n%d checks, %d failures"):format(checks, fails))

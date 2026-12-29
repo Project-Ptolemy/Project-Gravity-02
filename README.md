@@ -8,12 +8,14 @@ Project Gravity is a Roblox script that grabs unanchored parts and moves them ar
 - 31 server-wide shapes: 14 that reach every player, or only the ones you target, and 17 that cover the whole map
 - Shuffle, or let Auto Cycle change shape inside the open category
 - Works on both Desktop and Mobile
-- Let's you tweak speed, damping, and other physics live
-- Formation controls in the Advanced panel: slow down or reverse the shape's clock, mix two
+- Lets you tweak speed, damping, and other physics live
+- Formation controls: slow down or reverse the shape's clock, mix two
   shapes together, preview a formation with up to 1,000 markers before grabbing anything, sort which part
   gets which slot, cap how many parts are held, and filter what may be claimed by size, name,
   tag or distance
+- Keeps parts on moving targets instead of trailing behind them
 - Saves your settings automatically
+- Save a shape with its settings as a named setup, or share it as a code
 - Shape plugins support real action buttons and circular mobile steering
 - Add custom shapes in game: paste Lua or open a local file, review it, and use it immediately
 - The UI's **X** fully unloads the session, including the core, constraints and keybinds
@@ -282,8 +284,9 @@ projects to use the complete controls.
 | `main.lua` | The loader |
 | `System.lua`, `ShapePhysics.lua`, `VehicleSlots.lua` | Physics and claiming, on desktop and mobile |
 | `System_partctl.lua`, `System_sculptor.lua` | Part Control and Sculptor |
-| `UI.lua`, `UI_elements.lua` | Desktop panels |
-| `mobilever/` | Mobile panels and tools |
+| `UI.lua`, `UI_elements.lua` | The panel, on desktop and mobile |
+| `Setups.lua` | Saved setups and share codes |
+| `mobilever/` | Touch versions of Part Control and Sculptor |
 | `MobileControls.lua`, `PluginControls.lua`, `RuntimeControls.lua` | Touch steering, shape controls and settings |
 | `CustomShapes.lua`, `CustomShapeEditor.lua` | Importing shapes in game |
 | `config.lua`, `math/` | Defaults and settings storage |
@@ -317,6 +320,8 @@ python tools/build_gallery.py
 
 To look at the in-game panels without opening Roblox, run
 `python tools/preview_ui.py FOLDER` and open the two pages it writes.
+To measure how closely each shape's parts keep up, run
+`lune run tools/test_luau.luau tools/bench_physics.lua`.
 
 ## Shape validation
 

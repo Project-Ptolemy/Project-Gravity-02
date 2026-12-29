@@ -56,7 +56,7 @@ middle. Water, loose parts and invisible walls are ignored. Player targeting doe
 these shapes. The status HUD shows **Whole map** while one is active.
 
 They look best with 300 parts or more. To see one before grabbing anything, turn on the
-formation preview in the Advanced panel and raise **Ghost Count**, which goes up to 1,000.
+formation preview on the Settings page and raise **Ghost Count**, which goes up to 1,000.
 
 ## Who the player shapes reach
 

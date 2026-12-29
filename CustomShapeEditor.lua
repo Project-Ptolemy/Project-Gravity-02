@@ -2,16 +2,12 @@
 -- of the main panel's UI scale; keyboard overlap only reduces the scroll area.
 return function(context, parent)
 	local x6, inputService = context.x6, context.v1
-	-- The same charcoal surfaces, indigo selection and mint field focus as UI.lua
-	-- and UI_elements.lua. This window lives directly under the ScreenGui so the
-	-- main panel's scale cannot inflate it beyond a phone's available viewport.
+	-- The panel's own colours and type. This window sits directly under the ScreenGui,
+	-- so UI Scale cannot push it past the edge of a phone.
+	local T = context.theme or context.load_module("UI_elements.lua")(context).theme
 	local colors = {
-		panel = Color3.fromRGB(15, 15, 18), field = Color3.fromRGB(20, 20, 25),
-		raised = Color3.fromRGB(25, 25, 30), button = Color3.fromRGB(30, 30, 35),
-		text = Color3.fromRGB(255, 255, 255), muted = Color3.fromRGB(150, 150, 160),
-		accent = Color3.fromRGB(40, 40, 180), line = Color3.fromRGB(40, 40, 45),
-		focus = Color3.fromRGB(0, 255, 200), error = Color3.fromRGB(255, 120, 120),
-		success = Color3.fromRGB(80, 255, 150),
+		panel = T.window, field = T.field, raised = T.side, button = T.field, text = T.text, muted = T.muted,
+		accent = T.select, line = T.line, focus = T.accent, error = T.danger, success = T.good,
 	}
 	local touch = context.is_mobile or (inputService and inputService.TouchEnabled) or false
 	local sourceMode = "paste"
@@ -34,7 +30,7 @@ return function(context, parent)
 		return item
 	end
 	local function round(item, radius)
-		create("UICorner", "Corner", item, { CornerRadius = UDim.new(0, radius or 6) })
+		create("UICorner", "Corner", item, { CornerRadius = UDim.new(0, radius or T.radius) })
 	end
 	local function padding(item, amount)
 		create("UIPadding", "Padding", item, {
@@ -53,7 +49,7 @@ return function(context, parent)
 	local function label(name, owner, text, size, order)
 		return create("TextLabel", name, owner, {
 			BackgroundTransparency = 1, BorderSizePixel = 0, Text = text,
-			TextColor3 = colors.muted, Font = Enum.Font.Gotham, TextSize = size or 12,
+			TextColor3 = colors.muted, Font = T.regular, TextSize = size or 12,
 			TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
 			TextWrapped = true, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
 			LayoutOrder = order or 0, ZIndex = 203,
@@ -63,12 +59,12 @@ return function(context, parent)
 		local base = primary and colors.accent or colors.button
 		local item = create("TextButton", name, owner, {
 			BackgroundColor3 = base, BorderSizePixel = 0, Text = text,
-			TextColor3 = colors.text, Font = Enum.Font.GothamMedium, TextSize = 13,
+			TextColor3 = colors.text, Font = T.medium, TextSize = 13,
 			TextWrapped = true, AutoButtonColor = false, ZIndex = 204,
 		})
 		round(item)
 		local outline = create("UIStroke", "ButtonOutline", item, {
-			Color = primary and Color3.fromRGB(70, 70, 200) or Color3.fromRGB(50, 50, 55),
+			Color = primary and T.select or T.field,
 			Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		})
 		local function restore()
@@ -76,7 +72,7 @@ return function(context, parent)
 			tint(outline, { Transparency = 0 })
 		end
 		connect(item.MouseEnter, function()
-			if item.Active then tint(item, { BackgroundColor3 = primary and Color3.fromRGB(55, 55, 200) or Color3.fromRGB(40, 40, 45) }) end
+			if item.Active then tint(item, { BackgroundColor3 = primary and T.select:Lerp(T.text, 0.08) or T.hover }) end
 		end)
 		connect(item.MouseLeave, restore)
 		connect(item.MouseButton1Down, function() if item.Active then tint(outline, { Transparency = 0.65 }) end end)
@@ -87,7 +83,7 @@ return function(context, parent)
 		return create("TextBox", name, owner, {
 			BackgroundColor3 = colors.field, BorderSizePixel = 0, Text = "",
 			PlaceholderText = placeholder, PlaceholderColor3 = colors.muted,
-			TextColor3 = colors.text, Font = multiline and Enum.Font.Code or Enum.Font.Gotham,
+			TextColor3 = colors.text, Font = multiline and Enum.Font.Code or T.regular,
 			TextSize = multiline and 12 or 14, ClearTextOnFocus = false,
 			MultiLine = multiline == true, TextWrapped = true, TextEditable = true,
 			TextXAlignment = Enum.TextXAlignment.Left,
@@ -104,27 +100,22 @@ return function(context, parent)
 		BackgroundColor3 = colors.panel, BorderSizePixel = 0, Active = true, ZIndex = 201, ClipsDescendants = true,
 	})
 	create("UIStroke", "Outline", dialog, { Color = colors.line, Thickness = 1 })
-	round(dialog, 10)
-	local brand = label("EditorBrand", dialog, "PROJECT GRAVITY", 10)
-	brand.Font = Enum.Font.GothamBold
-	brand.Position, brand.Size = UDim2.new(0, 16, 0, 12), UDim2.new(1, -76, 0, 12)
-	brand.AutomaticSize = Enum.AutomaticSize.None
+	round(dialog, 6)
 	local heading = label("EditorTitle", dialog, "Custom shape", 19)
-	heading.Font, heading.TextColor3 = Enum.Font.GothamBold, colors.text
-	heading.Position, heading.Size = UDim2.new(0, 16, 0, 28), UDim2.new(1, -76, 0, 24)
+	heading.Font, heading.TextColor3 = T.bold, colors.text
+	heading.Position, heading.Size = UDim2.new(0, 16, 0, 19), UDim2.new(1, -76, 0, 24)
 	heading.AutomaticSize = Enum.AutomaticSize.None
 	local close = create("TextButton", "CloseShapeEditor", dialog, {
 		BackgroundTransparency = 1, Text = "", BorderSizePixel = 0, Active = true,
 		Position = UDim2.new(1, -52, 0, 8), Size = UDim2.new(0, 44, 0, 44), ZIndex = 204,
 	})
 	local closeGlyph = create("TextLabel", "CloseGlyph", close, {
-		BackgroundColor3 = Color3.fromRGB(38, 38, 44), BorderSizePixel = 0,
+		BackgroundTransparency = 1, BorderSizePixel = 0,
 		Position = UDim2.new(0.5, -11, 0.5, -11), Size = UDim2.new(0, 22, 0, 22),
-		Text = "\195\151", TextColor3 = colors.text, Font = Enum.Font.GothamBold, TextSize = 15, ZIndex = 205,
+		Text = "\195\151", TextColor3 = colors.muted, Font = T.regular, TextSize = 18, ZIndex = 205,
 	})
-	round(closeGlyph, 11)
-	connect(close.MouseEnter, function() tint(closeGlyph, { BackgroundColor3 = Color3.fromRGB(99, 99, 103) }) end)
-	connect(close.MouseLeave, function() tint(closeGlyph, { BackgroundColor3 = Color3.fromRGB(38, 38, 44) }) end)
+	connect(close.MouseEnter, function() tint(closeGlyph, { TextColor3 = colors.text }) end)
+	connect(close.MouseLeave, function() tint(closeGlyph, { TextColor3 = colors.muted }) end)
 	local steps = create("Frame", "ImportSteps", dialog, {
 		BackgroundTransparency = 1, Position = UDim2.new(0, 16, 0, 64), Size = UDim2.new(1, -32, 0, 30), ZIndex = 202,
 	})
@@ -132,7 +123,7 @@ return function(context, parent)
 	local reviewStep = label("ReviewStep", steps, "2   Review & add", 12)
 	for index, item in ipairs({ importStep, reviewStep }) do
 		item.Position, item.Size = UDim2.new((index - 1) * 0.5, index == 1 and 0 or 4, 0, 0), UDim2.new(0.5, -4, 1, 0)
-		item.AutomaticSize, item.Font = Enum.AutomaticSize.None, Enum.Font.GothamBold
+		item.AutomaticSize, item.Font = Enum.AutomaticSize.None, T.bold
 		item.TextYAlignment, item.TextXAlignment = Enum.TextYAlignment.Center, Enum.TextXAlignment.Center
 		item.BackgroundTransparency = 0
 		round(item)
@@ -152,8 +143,8 @@ return function(context, parent)
 	local form = stack("ImportForm", body, 1, 12)
 	local details = stack("ImportDetails", form, 1, 10)
 	local nameGroup = stack("NameGroup", details, 1, 6)
-	local nameLabel = label("NameLabel", nameGroup, "SHAPE NAME", 10, 1)
-	nameLabel.TextColor3, nameLabel.Font = colors.text, Enum.Font.GothamBold
+	local nameLabel = label("NameLabel", nameGroup, "Shape name", 13, 1)
+	nameLabel.TextColor3, nameLabel.Font = colors.text, T.bold
 	local name = field("ShapeName", nameGroup, "e.g. Orbit bloom", false)
 	name.LayoutOrder = 2
 	round(name); padding(name, 10)
@@ -161,8 +152,8 @@ return function(context, parent)
 	local help = label("LuaHelp", details, "Export Lua from Shape Studio, then paste your script here.", 12, 2)
 	local draftHint = label("DraftHelp", details, "Your draft is kept when you close this window.", 11, 3)
 	local sourceGroup = stack("SourceGroup", form, 2, 8)
-	local sourceLabel = label("SourceLabel", sourceGroup, "LUA SCRIPT", 10, 1)
-	sourceLabel.TextColor3, sourceLabel.Font = colors.text, Enum.Font.GothamBold
+	local sourceLabel = label("SourceLabel", sourceGroup, "Lua script", 13, 1)
+	sourceLabel.TextColor3, sourceLabel.Font = colors.text, T.bold
 	local sourceModes = create("Frame", "ImportSourceMode", sourceGroup, {
 		BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, touch and 44 or 36), LayoutOrder = 2, ZIndex = 203,
 	})
@@ -210,11 +201,11 @@ return function(context, parent)
 	end
 	local summary = card("ReviewSummary", review, 1)
 	local reviewTitle = label("ReviewShapeName", summary, "", 20, 1)
-	reviewTitle.Font, reviewTitle.TextColor3 = Enum.Font.GothamBold, colors.text
+	reviewTitle.Font, reviewTitle.TextColor3 = T.bold, colors.text
 	local reviewDetails = label("ReviewDetails", summary, "", 12, 2)
 	local controlCard = card("ReviewControlCard", review, 2)
-	local controlTitle = label("ReviewControlTitle", controlCard, "INCLUDED CONTROLS", 10, 1)
-	controlTitle.Font = Enum.Font.GothamBold
+	local controlTitle = label("ReviewControlTitle", controlCard, "Included controls", 13, 1)
+	controlTitle.Font = T.bold
 	local reviewControls = label("ReviewControls", controlCard, "", 13, 2)
 	reviewControls.TextColor3 = colors.text
 	local reviewStorage = label("ReviewStorage", review, "", 12, 3)
@@ -222,7 +213,7 @@ return function(context, parent)
 	local complete = card("ShapeAdded", body, 3)
 	complete.Visible = false
 	local addedTitle = label("AddedShapeName", complete, "", 20, 1)
-	addedTitle.Font, addedTitle.TextColor3 = Enum.Font.GothamBold, colors.success
+	addedTitle.Font, addedTitle.TextColor3 = T.bold, colors.success
 	local addedHelp = label("AddedShapeHelp", complete, "", 13, 2)
 	local footer = create("Frame", "EditorActions", dialog, {
 		BackgroundColor3 = colors.panel, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 76),
@@ -283,7 +274,7 @@ return function(context, parent)
 		local file = sourceMode == "file"
 		pasteActions.Visible, codeScroll.Visible, fileGroup.Visible = not file, not file, file
 		pasteMode.TextColor3, fileMode.TextColor3 = file and colors.muted or colors.focus, file and colors.focus or colors.muted
-		sourceLabel.Text = file and "SOURCE FILE" or "LUA SCRIPT"
+		sourceLabel.Text = file and "Source file" or "Lua script"
 		help.Text = file and "Export Lua from Shape Studio, then enter its saved file path."
 			or "Export Lua from Shape Studio, then paste your script here."
 		fileHelp.Text = fileReader() and "Enter a Lua file path in your executor's workspace. Large exports load directly without pasting or restarting."
@@ -319,8 +310,7 @@ return function(context, parent)
 		dialog.Size, dialog.Position = UDim2.new(0, w, 0, h), UDim2.new(0, (width - w) * 0.5, 0, (height - h) * 0.5)
 		local compact = h < 440
 		steps.Visible = not compact
-		brand.Visible = not compact
-		heading.Position = UDim2.new(0, 16, 0, compact and 16 or 28)
+		heading.Position = UDim2.new(0, 16, 0, compact and 16 or 19)
 		close.Position = UDim2.new(1, -52, 0, compact and 4 or 8)
 		local actionHeight = touch and 44 or 36
 		local top, bottom = compact and 56 or 106, actionHeight + 20

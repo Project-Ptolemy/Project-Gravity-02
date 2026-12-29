@@ -5,10 +5,14 @@ local fixture = require("runtime_fixture")
 local checks = 0
 local function check(value, message) checks = checks + 1; assert(value, message) end
 local function node(name) return assert(fixture.find(name), "Missing editor node: " .. name) end
-local function click(name) node(name).Activated:Fire() end
-local function text_button(text)
+local function click(name)
+    local item = node(name)
+    -- The entry is an ordinary panel button; the editor's own use Activated.
+    if name == "CustomShapeEntry" then item.MouseButton1Click:Fire() else item.Activated:Fire() end
+end
+local function shape_row(name)
     for _, item in ipairs(fixture.instances) do
-        if item._destroyed ~= true and item.Parent and item.ClassName == "TextButton" and item.Text == text then return item end
+        if item._destroyed ~= true and item.Text == name and item.Parent and item.Parent.Name == "Shape" then return item.Parent end
     end
 end
 local function slider_value(label)
@@ -106,7 +110,7 @@ for _, mobile in ipairs({ false, true }) do
     local initial_shape = context.x1.k6
     local mode = mobile and "mobile" or "desktop"
     check(type(context.custom_shapes) == "table", mode .. " initializes custom shape support")
-    check(node("CustomShapeEntry").Text == "+ Custom shape", mode .. " exposes the editor in the mode selector")
+    check(node("CustomShapeEntry").Text == (mobile and "Custom" or "Add custom"), mode .. " offers the editor under the shape list")
     click("CustomShapeEntry")
     local editor = node("CustomShapeEditor")
     check(editor.Visible and node("LuaSource").MultiLine and not node("LuaSource").ClearTextOnFocus,
@@ -138,7 +142,7 @@ for _, mobile in ipairs({ false, true }) do
     check(node("ShapeStatus").Text:find("session", 1, true) ~= nil and getgenv()._CUSTOM_IMPORT_RUNS == 1,
         mode .. " reports session-only storage and uses the reviewed module without repeating initialization")
     check(node("ShapeAdded").Visible and node("AnotherShape").Visible and node("DoneShapeEditor").Visible
-        and not node("AddShape").Active and text_button("  " .. name) ~= nil,
+        and not node("AddShape").Active and shape_row(name) ~= nil,
         mode .. " prevents duplicate adds and includes the shape in the rebuilt selector")
     check(slider_value("Import radius") == "17", mode .. " builds the imported module's controls with their defaults")
     click("AddShape")
@@ -150,7 +154,7 @@ for _, mobile in ipairs({ false, true }) do
     check(editor.Visible and node("ShapeName").Text == name and node("LuaSource").Text == source,
         mode .. " retains a closed draft")
     check(context.x4.switch_shape("Black Hole", false), mode .. " can leave a custom shape")
-    assert(text_button("  " .. name)).MouseButton1Click:Fire()
+    assert(shape_row(name)).MouseButton1Click:Fire()
     check(context.x1.k6 == name, mode .. " can reselect a custom shape from the actual mode list")
 
     local files, written = memory_disk()
@@ -291,7 +295,7 @@ for _, mobile in ipairs({ false, true }) do
     check(context ~= old_context and old_context.x6.torn_down and editor._destroyed,
         mode .. " tears down the old editor on reload")
     check(context.local_shapes[saved_name] == path and context.x2[saved_name].importRadius == 17
-        and type(context.get_shape(saved_name).f2) == "function" and text_button("  " .. saved_name) ~= nil,
+        and type(context.get_shape(saved_name).f2) == "function" and shape_row(saved_name) ~= nil,
         mode .. " discovers the saved script and its controls at next startup")
     check(context.x2[name] == nil, mode .. " does not misrepresent session-only shapes as persisted")
     old_entry.Activated:Fire()
@@ -309,7 +313,7 @@ end
 -- captured input, and must not overwrite newer text or enable a stale add.
 do
     local gui = Instance.new("ScreenGui", game:GetService("CoreGui"))
-    local context = { x6 = {}, v1 = fixture.input, custom_shapes = {} }
+    local context = { x6 = {}, v1 = fixture.input, custom_shapes = {}, load_module = function(path) return assert(loadfile(path))() end }
     local editor = assert(loadfile("CustomShapeEditor.lua"))()(context, gui)
     editor.open()
     node("ShapeName").Text, node("LuaSource").Text = "Before", source

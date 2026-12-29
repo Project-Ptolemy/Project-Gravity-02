@@ -210,10 +210,9 @@ function M.create(context)
 		return entry
 	end
 
-	-- The rows of the panel's Saved Setups section. E is the calling tree's own
-	-- UI_elements, so rows match the rest of that panel.
+	-- The panel's Setups page, built from its own controls.
 	function S.build(parent, E, touch)
-		local height, text = touch and 24 or 34, touch and 9 or 12
+		local height = touch and 28 or 30
 		local function say(message, seconds)
 			if context.x8 and context.x8.notify then context.x8.notify("Setups", message, seconds or 3) end
 		end
@@ -222,7 +221,7 @@ function M.create(context)
 		local box = E.tb(parent, "Name, or a code from someone else", "", function(value) typed = value end)
 		box.Name = "SetupName"
 		box.PlaceholderText = x1.k6
-		local save = E.b(parent, "Save This Setup", function()
+		local save = E.b(E.grid and E.grid(parent, 2) or parent, "Save This Setup", function()
 			-- FocusLost and the click can arrive in either order.
 			local value = box.Text ~= "" and box.Text or typed
 			if S.is_code(value) then
@@ -243,8 +242,8 @@ function M.create(context)
 			row.Name = "SetupRow"
 			row.BackgroundTransparency = 1
 			row.Size = UDim2.new(1, 0, 0, height)
-			local copy_w, close_w = touch and 34 or 54, touch and 28 or 42
-			local load = E.b(row, "  " .. name, function()
+			local copy_w, close_w = touch and 46 or 56, touch and 52 or 60
+			local load = E.b(row, name, function()
 				local ok, note = S.apply(name)
 				if ok then say("Loaded \"" .. name .. "\"" .. (note and ". " .. note or ""), note and 6 or 2) else say(note, 5) end
 			end)
@@ -252,7 +251,7 @@ function M.create(context)
 			load.Size = UDim2.new(1, -(copy_w + close_w + 12), 1, 0)
 			load.TextXAlignment = Enum.TextXAlignment.Left
 			load.TextTruncate = Enum.TextTruncate.AtEnd
-			load.TextSize = text
+			Instance.new("UIPadding", load).PaddingLeft = UDim.new(0, 8)
 			local copy = E.b(row, "Copy", function()
 				local code = S.export(name)
 				local clip = setclipboard or toclipboard
@@ -266,20 +265,18 @@ function M.create(context)
 			copy.Name = "CopySetup"
 			copy.Position = UDim2.new(1, -(copy_w + close_w + 6), 0, 0)
 			copy.Size = UDim2.new(0, copy_w, 1, 0)
-			copy.TextSize = text - 1
 			local armed = false
-			local close = E.b(row, "×", function(button)
+			local close = E.b(row, "Delete", function(button)
 				if armed then S.remove(name) rebuild() return end
 				-- There is no undo, so the first press only asks.
 				armed, button.Text = true, "Sure?"
 				task.delay(3, function()
-					if button.Parent then armed, button.Text = false, "×" end
+					if button.Parent then armed, button.Text = false, "Delete" end
 				end)
 			end)
 			close.Name = "DeleteSetup"
 			close.Position = UDim2.new(1, -close_w, 0, 0)
 			close.Size = UDim2.new(0, close_w, 1, 0)
-			close.TextSize = text - 1
 		end
 	end
 

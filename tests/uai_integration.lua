@@ -24,7 +24,7 @@ for _, mobile in ipairs({ false, true }) do
 	local context = assert(getgenv()._GRAVITY_CONTEXT)
 	local button
 	for _, instance in ipairs(fixture.instances) do
-		if instance._destroyed ~= true and instance.Text == "PROJECT UAI" then button = instance end
+		if instance._destroyed ~= true and instance.Text == "Project UAI" then button = instance end
 	end
 	check(button ~= nil, "Gravity exposes the UAI launcher")
 	button.MouseButton1Click:Fire()
@@ -83,6 +83,7 @@ for _, mobile in ipairs({ false, true }) do
 		end
 		error("control row not found: " .. label)
 	end
+	context.x5.show("partctl")
 	x1.PartCtlPull, x1.PartCtlSurfaceSnap = 70, false
 	context.x5.refresh_partctl()
 	local pull_text, snap_button

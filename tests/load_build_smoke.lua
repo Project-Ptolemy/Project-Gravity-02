@@ -67,8 +67,8 @@ for _, tree in ipairs({ {label="DESKTOP (root)", dir=""}, {label="MOBILE (mobile
   print("\n════════ "..tree.label.." ════════")
   local ctx = freshContext(tree.dir)
   local x5, sys
-  attempt("load+build "..tree.dir.."UI.lua", function()
-    local b = assert(loadfile(tree.dir.."UI.lua"))()
+  attempt("load+build ".."UI.lua", function()
+    local b = assert(loadfile("UI.lua"))()
     x5 = b(ctx); ctx.x5 = x5
     assert(type(x5)=="table", "UI builder must return a table")
   end)

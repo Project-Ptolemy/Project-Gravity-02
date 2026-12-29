@@ -16,7 +16,7 @@ game.HttpGet = function(_, url)
 	end
 	local file = assert(io.open(path), path)
 	local source = file:read("a"); file:close()
-	if path == "UI.lua" or path == "mobilever/UI.lua" then
+	if path == "UI.lua" then
 		source = source:gsub("return function%(context%)", "return function(context) capture_context(context)", 1)
 	end
 	return source
@@ -165,7 +165,7 @@ end
 for _, mobile in ipairs({ false, true }) do
 	fixture.input.TouchEnabled, fixture.input.KeyboardEnabled = mobile, not mobile
 	local prefix = mobile and "mobilever/" or ""
-	for _, path in ipairs({ prefix .. "UI_elements.lua", "ShapePhysics.lua", prefix .. "System_partctl.lua" }) do
+	for _, path in ipairs({ "UI_elements.lua", "ShapePhysics.lua", prefix .. "System_partctl.lua" }) do
 		stall_path, stalled = path, false
 		local init = coroutine.create(assert(loadfile("main.lua")))
 		local ok, result = coroutine.resume(init)

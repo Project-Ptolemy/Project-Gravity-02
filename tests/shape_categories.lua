@@ -35,7 +35,7 @@ for _, dir in ipairs({ "", "mobilever/" }) do
 		get_shape = function() end, local_shapes = {}, loaded_shapes = {}, custom_shapes = {}, shape_categories = categories,
 		load_module = function(p) return assert(loadfile(p))() end, is_mobile = dir ~= "", SUB_DIR = dir, reset_config = function() end, ANIM = anim,
 	}
-	local ui = assert(loadfile(dir .. "UI.lua"))()(ctx)
+	local ui = assert(loadfile("UI.lua"))()(ctx)
 	ctx.x5 = ui
 	ui.st()
 	local list

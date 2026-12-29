@@ -885,7 +885,7 @@ getgenv()._GRAVITY_DESTROY = destroy
 
 local success, err = pcall(function()
 	loading_text.Text = "LOADING INTERFACE"
-	local UI_builder = load_module(SUB_DIR .. "UI.lua")
+	local UI_builder = load_module("UI.lua")
 	if not UI_builder then error("Failed to load UI") end
 	if x6.torn_down then return end
 	local x5 = UI_builder(context)
@@ -911,7 +911,7 @@ local success, err = pcall(function()
 	if x6.torn_down then return end
 	context.custom_shapes = custom_shapes.create(context)
 
-	-- Optional: without it the panel simply has no Saved Setups section.
+	-- Optional: without it the panel simply has no Setups page.
 	local setups = load_module("Setups.lua")
 	if x6.torn_down then return end
 	if type(setups) == "table" and setups.create then

@@ -38,10 +38,12 @@ def node(item, inside=None, shown=False):
     auto = item.get("AutomaticSize", "None")
     css.append("width:" + ("max-content;min-width:" if auto in ("X", "XY") else "") + length(sx, ox))
     css.append("height:" + ("auto;min-height:" if auto in ("Y", "XY") else "") + length(sy, oy))
-    if inside:
+    px, qx, py, qy = item.get("Position", [0, 0, 0, 0])
+    if inside == "grid" and not sy:  # counts towards an auto-sized parent's height
+        css.append(f"grid-area:1/1;position:relative;margin-left:{length(px, qx)};margin-top:{length(py, qy)}")
+    elif inside and inside != "grid":
         css.append("position:relative;flex-shrink:0")
     else:
-        px, qx, py, qy = item.get("Position", [0, 0, 0, 0])
         ax, ay = item.get("AnchorPoint", [0, 0])
         css.append(f"position:absolute;left:{length(px, qx)};top:{length(py, qy)};transform:translate({-ax * 100:g}%,{-ay * 100:g}%)")
     if item.get("BackgroundTransparency", 0) < 1:
@@ -78,6 +80,9 @@ def node(item, inside=None, shown=False):
         h, v = FLEX[layout.get("HorizontalAlignment", "Left")], FLEX[layout.get("VerticalAlignment", "Top")]
         css.append(f"display:flex;flex-direction:{'row' if row else 'column'};gap:{layout.get('Padding', [0, 0])[1]:g}px;"
                    f"justify-content:{h if row else v};align-items:{v if row else h}")
+    stacked = auto in ("Y", "XY") and not (layout or grid)
+    if stacked:
+        css.append("display:grid;align-items:start")
     body = ""
     if item["ClassName"] in TEXT:
         text, ghost = item.get("Text", ""), False
@@ -95,33 +100,17 @@ def node(item, inside=None, shown=False):
             place += "height:100%;" if auto == "X" else ""
             body = (f'<div class="t" style="{place}display:flex;align-items:{FLEX[down]};'
                     f'justify-content:{FLEX[across]};padding:inherit;white-space:{wrap};'
-                    f'font:{weight} {item.get("TextSize", 14):g}px Montserrat,Segoe UI,sans-serif;'
+                    f'font:{weight} {item.get("TextSize", 14):g}px Hind,Inter,Segoe UI,sans-serif;'
                     f'color:{color(item.get("TextColor3", [.1, .1, .1]), .5 if ghost else 0)}"><span>{safe}</span></div>')
     scale = mods.get("UIScale")
     if scale and scale.get("Scale", 1) not in (0, 1) and not shown:
         css.append(f"zoom:{scale['Scale']:g}")
-    content = "".join(node(k, bool(layout or grid)) for k in order)
+    content = "".join(node(k, bool(layout or grid) or ("grid" if stacked else None)) for k in order)
     if content and "UIPadding" in mods and not (layout or grid):
         m = mods["UIPadding"]  # children are placed inside the padded area
         inset = " ".join(f"{m.get('Padding' + side, [0, 0])[1]:g}px" for side in ("Top", "Right", "Bottom", "Left"))
         content = f'<div style="position:absolute;inset:{inset}">{content}</div>'
     return f'<div data-n="{html.escape(item["Name"])}" style="{html.escape(";".join(css), quote=True)}">{body}{content}</div>'
-
-
-def windows(item):
-    """Top-level panels, then panels that live inside another one but start closed."""
-    for child in item["children"]:
-        if item["ClassName"] == "ScreenGui" or (child["ClassName"] == "CanvasGroup" and not child.get("Visible", True)):
-            yield child
-        yield from windows(child) if item["ClassName"] == "ScreenGui" else ()
-    if item["ClassName"] != "ScreenGui":
-        for child in item["children"]:
-            yield from windows(child)
-
-
-def root_size(root):
-    main_panel = next(c for c in root["children"] if c["Name"] == "Main")
-    return main_panel["Size"][1], main_panel["Size"][3]
 
 
 def main():
@@ -131,25 +120,13 @@ def main():
     line = next((l for l in run.stdout.splitlines() if l.startswith("UITREE")), None)
     if not line:
         raise SystemExit(run.stdout[-1500:] + run.stderr[-1500:])
-    for tree, roots in json.loads(line[6:]).items():
-        cards = []
-        zoom = 1 if tree == "desktop" else 2
-        for root in roots:
-            for window in windows(root):
-                if window["ClassName"] not in BOXES:
-                    continue
-                w, h = max(window["Size"][1], 40), max(window["Size"][3], 40)
-                if window["Size"][0] or window["Size"][2]:  # sized from the panel it opens over
-                    w = window["Size"][1] or root_size(root)[0]
-                    h = root_size(root)[1]
-                if window["Name"] == "StatusHUD":
-                    w, h = 460, 60
-                size = [0, w, 0, h] if window["Name"] != "StatusHUD" else window["Size"]
-                flat = {**window, "Size": size, "Position": [0, 0, 0, 0], "AnchorPoint": [0, 0], "BackgroundTransparency": min(window.get("BackgroundTransparency", 0), .2)}
-                cards.append(f'<figure><figcaption>{html.escape(window["Name"])}</figcaption><div class="w" style="width:{w}px;height:{h}px;zoom:{zoom}">{node(flat, shown=True)}</div></figure>')
-        page = ('<!doctype html><meta charset="utf-8"><title>' + tree + '</title><style>*{box-sizing:border-box}body{margin:16px;background:#4a5a6a;'
+    for tree, pages in json.loads(line[6:]).items():
+        w, h = (760, 500) if tree == "desktop" else (720, 340)
+        cards = "".join(f'<figure><figcaption>{html.escape(name)}</figcaption><div class="w" style="width:{w}px;height:{h}px">'
+                        + "".join(node(k) for k in root["children"]) + "</div></figure>" for name, root in pages.items())
+        page = ('<!doctype html><meta charset="utf-8"><title>' + tree + '</title><style>*{box-sizing:border-box}body{margin:16px;background:#2b3138;'
                 'display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}figure{margin:0}figcaption{font:12px sans-serif;color:#fff;margin-bottom:6px}'
-                '.w{position:relative}.t>span{overflow:hidden}</style>' + "".join(cards))
+                '.w{position:relative;overflow:hidden;background:#5d7387}.t>span{overflow:hidden}</style>' + cards)
         (out / f"{tree}.html").write_text(page, encoding="utf-8")
         print(out / f"{tree}.html")
 

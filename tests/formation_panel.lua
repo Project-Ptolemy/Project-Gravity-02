@@ -33,12 +33,7 @@ local function wrap_elements(real, seen)
 	for k, v in pairs(real) do
 		M[k] = v
 	end
-	-- The container every Advanced control is parented to, captured so a test can inspect
-	-- the panel's own child order rather than taking the source's word for it.
-	local function note(p, label, rec)
-		seen[label] = rec
-		seen.__box = seen.__box or p
-	end
+	local function note(_, label, rec) seen[label] = rec end
 	M.s = function(p, label, mn, mx, df, cb, is_int, desc)
 		note(p, label, { kind = "slider", cb = cb, min = mn, max = mx, default = df })
 		return real.s(p, label, mn, mx, df, cb, is_int, desc)
@@ -55,6 +50,10 @@ local function wrap_elements(real, seen)
 		local box = real.tb(p, label, df, cb, desc, max_chars)
 		note(p, label, { kind = "textbox", cb = cb, box = box, default = df })
 		return box
+	end
+	M.select = function(p, label, values, get, set, desc)
+		note(p, label, { kind = "select", cb = set, values = values, get = get })
+		return real.select(p, label, values, get, set, desc)
 	end
 	return M
 end
@@ -102,11 +101,12 @@ local function build(dir)
 		end
 		return mod
 	end
-	local x5 = assert(loadfile(dir .. "UI.lua"))()(ctx)
+	local x5 = assert(loadfile("UI.lua"))()(ctx)
 	ctx.x5 = x5
 	local sys = assert(loadfile("System.lua"))()(ctx)
 	ctx.x4, ctx.x8 = sys.x4, sys.x8
 	x5.st()
+	for _, id in ipairs({ "motion", "claiming", "settings" }) do x5.show(id) end
 	local core = newInstance("BasePart", svc("Workspace"))
 	core.Position = Vector3.new(0, 0, 0)
 	core.Anchored = true
@@ -134,15 +134,6 @@ for _, tree in ipairs({
 	local function ctl(label)
 		return seen[label]
 	end
-	-- The cycling buttons carry their value in the label, so they are found by prefix.
-	local function cycle(prefix)
-		for label, rec in pairs(seen) do
-			if rec.kind == "button" and label:sub(1, #prefix) == prefix then
-				return rec, label
-			end
-		end
-	end
-
 	-- Present, and of the right kind. A slider that became a toggle writes a boolean into
 	-- a number key, which load_settings then drops on the next launch.
 	local expected = {
@@ -157,6 +148,8 @@ for _, tree in ipairs({
 		{ "Shape Blend", "toggle" },
 		{ "Formation Preview", "toggle" },
 		{ "Deviation Readout", "toggle" },
+		{ "Slot Order", "select" },
+		{ "Surplus Rule", "select" },
 		{ "Blend Shape", "textbox" },
 		{ "Name Filter", "textbox" },
 		{ "Ignore Tags", "textbox" },
@@ -174,47 +167,20 @@ for _, tree in ipairs({
 			check(type(rec.cb) == "function", T .. row[1] .. " carries a callback")
 		end
 	end
-	check(cycle("Slot Order") ~= nil, T .. "Slot Order is a cycling button")
-	check(cycle("Surplus Rule") ~= nil, T .. "Surplus Rule is a cycling button")
 
-	-- The panel's own child order, which is what the layout actually lays out.
-	-- UIListLayout.SortOrder defaults to Name, and this list mixes classes: sliders,
-	-- toggles and text boxes are Frames, headings and descriptions are TextLabels, the
-	-- cycling buttons are TextButtons. Sorted by name, "Frame" < "TextButton" <
-	-- "TextLabel", so every control floats to the top and every heading sinks into one
-	-- block at the bottom -- which is exactly how the panel looked. The fix is an explicit
-	-- LayoutOrder in build order, and these are the checks that it happened.
-	local box = seen.__box
-	check(box ~= nil, T .. "the Advanced container was captured")
-	if box then
-		local layout, rows = nil, {}
-		for _, child in ipairs(box:GetChildren()) do
-			local cls = child.ClassName
-			if cls == "UIListLayout" then
-				layout = child
-			elseif cls ~= "UIPadding" then
-				rows[#rows + 1] = child
+	-- UIListLayout sorts by class name unless told otherwise, which gathers every heading
+	-- in one block at the bottom of the page.
+	for _, id in ipairs({ "motion", "claiming", "settings" }) do
+		local layout, place, numbered = nil, 0, true
+		for _, child in ipairs(ctx.x5.pages[id].column:GetChildren()) do
+			if child.ClassName == "UIListLayout" then layout = child
+			elseif child.ClassName:sub(1, 2) ~= "UI" then
+				place = place + 1
+				numbered = numbered and child.LayoutOrder == place
 			end
 		end
-		check(layout ~= nil, T .. "the Advanced list has a UIListLayout")
-		check(layout and layout.SortOrder == Enum.SortOrder.LayoutOrder,
-			T .. "which is in LayoutOrder mode rather than the Name default")
-		check(#rows > 30, ("%sthe panel built its rows (%d)"):format(T, #rows))
-		local numbered, first_label, first_frame = true, nil, nil
-		for i, child in ipairs(rows) do
-			if child.LayoutOrder ~= i then
-				numbered = false
-			end
-			if child.ClassName == "TextLabel" and not first_label then
-				first_label = i
-			end
-			if child.ClassName == "Frame" and not first_frame then
-				first_frame = i
-			end
-		end
-		check(numbered, T .. "every row is numbered in the order it was built")
-		check(first_label ~= nil and first_frame ~= nil and first_label < first_frame,
-			T .. "and the first heading sits above the first control instead of below all of them")
+		check(layout and layout.SortOrder == Enum.SortOrder.LayoutOrder, T .. id .. " lays out in LayoutOrder")
+		check(place > 8 and numbered, T .. id .. " numbers its rows in the order they were built")
 	end
 
 	-- Every default shown is the value the config actually holds. A control built from a
@@ -261,25 +227,15 @@ for _, tree in ipairs({
 	ctl("Ignore Tags").cb("")
 	check(type(x1.k5) == "table" and #x1.k5 == 0, T .. "and emptying it leaves an empty list, not nil")
 
-	-- The cycling buttons walk their value list and wrap. eb hands the button to the
-	-- callback, which is what cycle_btn relabels, so pressing it is calling cb(button).
-	local slot_btn = cycle("Slot Order")
-	local order = { "Claim", "Size Desc", "Size Asc", "Distance", "Shuffle" }
-	x1.SlotMode = "Claim"
-	for i = 2, #order do
-		slot_btn.cb()
-		check(x1.SlotMode == order[i], ("%sSlot Order advances to %s"):format(T, order[i]))
+	for key, item in pairs({ SlotMode = { "Slot Order", 5 }, SurplusRule = { "Surplus Rule", 6 } }) do
+		local rec = ctl(item[1])
+		check(#rec.values == item[2], T .. item[1] .. " offers every mode")
+		for _, value in ipairs(rec.values) do
+			rec.cb(value)
+			check(x1[key] == value and rec.get() == value, T .. item[1] .. " selects " .. value)
+		end
 	end
-	slot_btn.cb()
-	check(x1.SlotMode == "Claim", T .. "and wraps back to the inert mode")
-	local rule_btn = cycle("Surplus Rule")
-	x1.SurplusRule = "Farthest"
-	rule_btn.cb()
-	check(x1.SurplusRule == "Nearest", T .. "Surplus Rule advances")
-	for _ = 1, 5 do
-		rule_btn.cb()
-	end
-	check(x1.SurplusRule == "Farthest", T .. "and wraps after six values")
+	x1.SlotMode, x1.SurplusRule = "Claim", "Farthest"
 
 	-- Panel to runtime, end to end: the rule sliders are the ones that have to act on the
 	-- parts already held, and that path runs from the callback into x4.recheck_rules.

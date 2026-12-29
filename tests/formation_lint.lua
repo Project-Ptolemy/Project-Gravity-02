@@ -242,17 +242,12 @@ for _, path in ipairs({ "System.lua" }) do
 		path .. ": and hands the blend shape its instances back")
 end
 
--- ── both panels ─────────────────────────────────────────────────────────────────────
-for _, path in ipairs({ "UI.lua", "mobilever/UI.lua" }) do
+-- ── the panel ─────────────────────────────────────────────────────────────────────
+for _, path in ipairs({ "UI.lua" }) do
 	local src = slurp(path)
 	local function has(pat, msg)
 		check(src:find(pat) ~= nil, path .. ": " .. msg)
 	end
-
-	-- The two new sections. panels_lint.lua asserts the existing six the same way, and
-	-- for the same reason: a header in one tree only is how the panels drift.
-	has('eh%(ac, "Formation"%)', "Advanced groups the formation controls under a header")
-	has('eh%(ac, "Preview"%)', "and the preview controls under one")
 
 	-- Every control writes its key. A label with no write is a control that does nothing,
 	-- which is exactly what a copy-paste between two trees produces.
@@ -267,34 +262,13 @@ for _, path in ipairs({ "UI.lua", "mobilever/UI.lua" }) do
 	end
 	has("x1%.k5 = list", "and the ignore-tag list is editable at last")
 
-	-- Ranges, in both trees, because both write the same key into the same settings file:
-	-- a slider that stops at a different number in one tree silently clamps the other
-	-- tree's saved value on the next open. panels_lint.lua pins the FPS cap for this
-	-- reason already.
-	has('"Time Scale", %-3, 3', "Time Scale has the same range in both trees")
-	has('"Blend Weight", 0, 100', "and Blend Weight")
-	has('"Blend Stagger", 0, 100', "and Blend Stagger")
-	has('"Ghost Count", 4, 1000', "and Ghost Count")
-	has('"Target Parts", 0, 5000', "and Target Parts")
-	has('"Min Part Size", 0, 200', "and Min Part Size")
-	has('"Max Part Size", 0, 500', "and Max Part Size")
-	has('"Claim Radius", 0, 2000', "and Claim Radius")
-
-	-- The three helpers the new controls need, none of which existed before.
-	has("local function cycle_btn%(parent, label, values, get, set, desc%)",
-		"enums are cycling buttons rather than integer sliders")
-	has("local function resolve_shape_name%(typed%)", "the blend shape is resolved from what was typed")
-	has('adv_notify%("Blend"', "and an unmatched name says so rather than going quiet")
-	has("local function rules_changed%(%)", "a rule change is routed through one place")
+	-- Ranges and wiring are driven for real in formation_panel.lua.
 	has("x4%.recheck_rules%(%)", "which rechecks the parts already held")
 	has("x4%.preview_clear%(%)", "and the preview toggle collects its own markers")
 	has("x4%.reroll_seeds%(%)", "the re-roll button reaches the runtime")
 
-	-- The HUD. The PARTS fragment is what panels_lint.lua reads, and the deviation field
-	-- has to fold into the same change detect or the label is rewritten every frame.
-	has("caption%(\"Parts\"%) %.%. parts", "the HUD still carries the part count")
-	has("caption%(\"Deviation\"%) %.%. string%.format%(\"%%%.1f / %%%.1f", "and gains the deviation readout")
-	has("dev ~= hud_dev", "which is part of the change detect rather than an extra write")
+	has('caption%("Off target"%)', "the HUD gains the deviation readout")
+	has("shown%.dev == dev", "which is part of the change check rather than an extra write")
 end
 
 -- ── the loader's teardown ───────────────────────────────────────────────────────────

@@ -1,5 +1,14 @@
 # Changelog
 
+## December 29, 2026 - New panel, closer tracking and saved setups
+
+- Redesign the panel. One window with a sidebar replaces the main strip and its five side windows, and a shape's settings sit beside the shape list. Desktop and mobile now share one `UI.lua`.
+- Keep parts on moving targets instead of trailing them. In the new `tools/bench_physics.lua` the typical distance from target falls from 1.2 to 0.2 studs at 60 FPS, and from 2.4 to 0.6 at 30 FPS.
+- Save a shape with its settings as a named setup, share it as a code, or put one shape back to its defaults.
+- Retry failed downloads, load each shape once, and say why a shape could not be loaded.
+- Ask before Reset All Settings and before deleting a setup.
+- Rename the mobile buttons to whole words: Place, Clear, Up, Down, Pause and Off.
+
 ## December 27, 2026 - Map-wide shapes and giant animals
 
 - Add 17 server-wide shapes that cover the map instead of following players. Nine are giant animals: Koi Heaven, Sky Whale, Dragon Dance, Peacock Throne, World Turtle, Nine-Tailed Fox, Spirit Stag, Crane Flight and Monarch Migration. The others are Heaven's Mandala, Falling Galaxy, Living Tide, Skyline Weave, Eternal Sakura, Mirror City, Moonfall and Skyfall Cascade.

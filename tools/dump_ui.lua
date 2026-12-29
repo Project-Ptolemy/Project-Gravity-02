@@ -1,5 +1,5 @@
 -- Builds the real desktop and mobile panels against the test fixture and prints
--- their instance trees as JSON. tools/preview_ui.py turns that into a page.
+-- one instance tree per page as JSON. tools/preview_ui.py turns that into a page.
 package.path = "tests/?.lua;" .. package.path
 local fixture = require("runtime_fixture")
 local env, svc = fixture.env, fixture.env.svc
@@ -73,17 +73,25 @@ for _, dir in ipairs({ "", "mobilever/" }) do
 	ctx.reset_shape = function() end
 	ctx.storage = { read = function() return { setups = { { name = "Slow eclipse", shape = "Server Eclipse" }, { name = "Tight black hole", shape = "Black Hole v2" } } } end }
 	ctx.setups = load_module("Setups.lua").create(ctx)
-	local x5 = load_module(dir .. "UI.lua")(ctx)
+	local x5 = load_module("UI.lua")(ctx)
 	ctx.x5 = x5
-	ctx.x8 = { core_actions = { { id = "Start", label = "Start" }, { id = "Stop", label = "Stop / Reset" } } }
+	ctx.x8 = { core_actions = { { id = "Recenter", label = "Move Core Here" }, { id = "Reset", label = "Stop and Release" } } }
 	x5.st()
-	if x5.refresh_keybinds then x5.refresh_keybinds() end
 	fixture.run.RenderStepped:Fire(1 / 60)
-	for i, inst in ipairs(fixture.instances) do born[inst] = i end
-	local roots = {}
-	for _, inst in ipairs(fixture.instances) do
-		if inst.ClassName == "ScreenGui" then roots[#roots + 1] = dump(inst) end
+	local gui, views = x5.g, {}
+	local function shot(name)
+		for i, inst in ipairs(fixture.instances) do born[inst] = i end
+		views[#views + 1] = json(name) .. ":" .. dump(gui)
 	end
-	trees[#trees + 1] = json(dir == "" and "desktop" or "mobile") .. ":[" .. table.concat(roots, ",") .. "]"
+	for _, id in ipairs({ "shapes", "targets", "motion", "claiming", "partctl", "setups", "keybinds", "settings", "help" }) do
+		if x5.pages[id] then
+			x5.show(id)
+			shot(id)
+		end
+	end
+	x5.show("shapes")
+	fixture.find("CustomShapeEntry").MouseButton1Click:Fire()
+	shot("custom shape")
+	trees[#trees + 1] = json(dir == "" and "desktop" or "mobile") .. ":{" .. table.concat(views, ",") .. "}"
 end
 print("UITREE{" .. table.concat(trees, ",") .. "}")

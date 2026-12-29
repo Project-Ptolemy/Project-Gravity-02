@@ -155,7 +155,7 @@ do
 	check(found >= 12, ("every shape with its own stride is covered (%d found)"):format(found))
 end
 
-for _, path in ipairs({ "UI.lua", "mobilever/UI.lua" }) do
+for _, path in ipairs({ "UI.lua" }) do
 	local src = slurp(path)
 	check(src:find("x1%.MaxFidelity%s*=%s*v") ~= nil, path .. ": a toggle writes x1.MaxFidelity")
 	check(src:find("Max Fidelity") ~= nil, path .. ": the toggle is labelled")

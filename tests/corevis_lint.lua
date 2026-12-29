@@ -79,7 +79,7 @@ for _, path in ipairs({ "System.lua" }) do
 		path .. ": hiding does not touch CanCollide")
 end
 
-for _, path in ipairs({ "UI.lua", "mobilever/UI.lua" }) do
+for _, path in ipairs({ "UI.lua" }) do
 	local src = slurp(path)
 	check(src:find("x1%.HideCoreOnPause%s*=%s*v") ~= nil, path .. ": a toggle writes HideCoreOnPause")
 	check(src:find("Hide Core While Paused") ~= nil, path .. ": the toggle is labelled")

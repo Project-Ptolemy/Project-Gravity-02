@@ -228,7 +228,7 @@ game.HttpGet = function(_, url)
     local path = assert(url:match("/main/(.-)%?cb="), url)
     local file = assert(io.open(path), path)
     local source = file:read("a"); file:close()
-    if path == "UI.lua" or path == "mobilever/UI.lua" then
+    if path == "UI.lua" then
         source = source:gsub("return function%(context%)", "return function(context) capture_context(context)", 1)
     end
     return source

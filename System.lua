@@ -2799,8 +2799,7 @@ return function(context)
 		if ui then
 			if ui.sync_shape then
 				pcall(ui.sync_shape, name)
-			end
-			if ui.up then
+			elseif ui.up then
 				pcall(ui.up)
 			end
 		end
@@ -2889,13 +2888,8 @@ return function(context)
 			-- hotkey silently did nothing whenever the panel was closed
 			x4.apply_disabled(not x1.Disabled)
 			x7.n("Sys", "Script " .. (x1.Disabled and "Disabled" or "Enabled"), 2)
-			-- Repaint, or the panel's "Disable Gravity" toggle keeps the state it was
-			-- built with: UI_elements M.t holds its value in a private local and
-			-- nothing refreshes it, so after a hotkey press the toggle read the
-			-- opposite of the truth and the next click on it was a no-op that only
-			-- changed its own colour. Deliberately here and not inside
-			-- apply_disabled -- the panel toggle calls that itself, and rebuilding the
-			-- panel from inside a toggle's own handler would destroy it mid-callback.
+			-- The panel's Gravity toggle keeps its own copy of this value. Not done in
+			-- apply_disabled, because the toggle calls that itself.
 			local ui = context.x5
 			if ui and ui.up then
 				pcall(ui.up)
@@ -3110,9 +3104,9 @@ return function(context)
 		-- real entry point on touch, so say that there.
 		local recenter = kb.Recenter
 		if type(recenter) == "string" and recenter ~= "" then
-			x7.n("Rdy", "Press '" .. recenter .. "'" .. (is_mobile and " or tap PLC" or ""), 5)
+			x7.n("Rdy", "Press '" .. recenter .. "'" .. (is_mobile and " or tap Place" or ""), 5)
 		else
-			x7.n("Rdy", is_mobile and "Tap PLC to place the core" or "Bind a Recenter key in Keybinds", 5)
+			x7.n("Rdy", is_mobile and "Tap Place to place the core" or "Bind a Recenter key in Keybinds", 5)
 		end
 	end
 
