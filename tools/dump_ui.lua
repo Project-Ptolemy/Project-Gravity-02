@@ -69,6 +69,10 @@ for _, dir in ipairs({ "", "mobilever/" }) do
 		is_mobile = dir ~= "", SUB_DIR = dir, reset_config = function() end, ANIM = anim,
 	}
 	x1.k6 = "Server Eclipse"
+	ctx.plugin_controls = load_module("PluginControls.lua")
+	ctx.reset_shape = function() end
+	ctx.storage = { read = function() return { setups = { { name = "Slow eclipse", shape = "Server Eclipse" }, { name = "Tight black hole", shape = "Black Hole v2" } } } end }
+	ctx.setups = load_module("Setups.lua").create(ctx)
 	local x5 = load_module(dir .. "UI.lua")(ctx)
 	ctx.x5 = x5
 	ctx.x8 = { core_actions = { { id = "Start", label = "Start" }, { id = "Stop", label = "Stop / Reset" } } }

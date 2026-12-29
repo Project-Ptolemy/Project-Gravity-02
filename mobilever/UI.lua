@@ -2106,6 +2106,10 @@ return function(context)
 					save_settings()
 				end, "The heaviest option.")
 			end
+			if context.setups and not x1.SimpleMode then
+				eh(gsc, "Saved Setups")
+				context.setups.build(gsc, UI_elements, true)
+			end
 			eh(gsc, "Interface")
 			-- The writer for a flag this tree only ever read. SimpleMode round-trips
 			-- through the shared settings file, so turning it on from desktop hid
@@ -2210,6 +2214,15 @@ return function(context)
 						end
 					end
 				end
+			end
+
+			local shape_now = get_shape(x1.k6)
+			if context.reset_shape and not x1.SimpleMode and shape_now and shape_now.Controls and #shape_now.Controls > 0 then
+				eb(sc, "Reset This Shape", function()
+					context.reset_shape(x1.k6)
+					save_settings()
+					f1()
+				end)
 			end
 
 			local reset_btn = Instance.new("TextButton", sc)
@@ -2857,10 +2870,19 @@ return function(context)
 			toggle_window(tut_container, false)
 		end)
 
-		local tut_text = Instance.new("TextLabel", tut_container)
+		local tut_scroll = Instance.new("ScrollingFrame", tut_container)
+		tut_scroll.BackgroundTransparency = 1
+		tut_scroll.BorderSizePixel = 0
+		tut_scroll.Position = UDim2.new(0, 15, 0, 33)
+		tut_scroll.Size = UDim2.new(1, -15, 1, -41)
+		tut_scroll.ScrollBarThickness = 3
+		tut_scroll.ScrollBarImageColor3 = Color3.fromRGB(70, 70, 78)
+		tut_scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		tut_scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+		local tut_text = Instance.new("TextLabel", tut_scroll)
 		tut_text.BackgroundTransparency = 1
-		tut_text.Position = UDim2.new(0, 15, 0, 35)
-		tut_text.Size = UDim2.new(1, -30, 1, -45)
+		tut_text.Size = UDim2.new(1, -15, 0, 0)
+		tut_text.AutomaticSize = Enum.AutomaticSize.Y
 		-- The two tools were missing outright, and they are the two things nobody works
 		-- out from the dock alone.
 		tut_text.Text = table.concat({
@@ -2871,6 +2893,7 @@ return function(context)
 			"• Shapes: pick one by category. Server-wide ones reach every player. Scroll the main menu for that shape's own config.",
 			"• Part Control: tap a held part to select it (selecting alone changes nothing), drag it to place it, then pick Pin, Manual or Assign Shape. The box colour is the mode.",
 			"• Sculptor: pick it as the mode to arrange parts by hand.",
+			"• Saved Setups: keep a shape with its settings under a name, or copy it as a code for someone else.",
 			"• Advanced holds the global physics limits, the FPS cap and the performance switches.",
 		}, "\n\n")
 		tut_text.TextColor3 = Color3.fromRGB(200, 200, 205)

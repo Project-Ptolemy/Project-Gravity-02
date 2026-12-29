@@ -322,6 +322,22 @@ for mk, mv in pairs(x2) do
 	end
 end
 
+-- One shape back to its defaults. The block is changed in place: Part Control
+-- assignments hold a reference to it. Modules registered after the snapshot above
+-- keep their own control defaults.
+local function reset_shape(name)
+	local block = x2[name]
+	if not block then return false end
+	local defaults = default_x2[name]
+	if not defaults then
+		local mod = context and context.loaded_shapes and context.loaded_shapes[name]
+		if type(mod) ~= "table" or type(mod.Controls) ~= "table" then return false end
+		defaults = plugin_controls.defaults(mod.Controls)
+	end
+	restore_table(block, defaults)
+	return true
+end
+
 -- Restores the defaults, then hands the three settings that own live state to the
 -- code that owns them. The generic loop cannot know that Disabled has to go through
 -- x4.apply_disabled (System.lua:1061 calls that "the one entry point"), that a k6
@@ -345,30 +361,11 @@ local function reset_config()
 			end
 		end
 	end
-	for mk, mv in pairs(default_x2) do
-		if x2[mk] then
-			table.clear(x2[mk])
-			for sk, sv in pairs(mv) do
-				x2[mk][sk] = sv
-			end
-		else
-			-- Restore a shipped shape whose settings block was removed at runtime.
-			x2[mk] = {}
-			for sk, sv in pairs(mv) do
-				x2[mk][sk] = sv
-			end
-		end
+	for name in pairs(default_x2) do
+		-- A shipped shape whose settings block was removed at runtime.
+		if not x2[name] then x2[name] = {} end
 	end
-	-- Modules registered after the startup snapshot keep their own control
-	-- defaults. Reset their existing blocks in place, including active pc_cfg refs.
-	for name, block in pairs(x2) do
-		if not default_x2[name] then
-			local mod = context and context.loaded_shapes and context.loaded_shapes[name]
-			if type(mod) == "table" and type(mod.Controls) == "table" then
-				restore_table(block, plugin_controls.defaults(mod.Controls))
-			end
-		end
-	end
+	for name in pairs(x2) do reset_shape(name) end
 	x1.S = x2
 
 	local x4 = context and context.x4
@@ -454,6 +451,25 @@ local function load_favs()
 	end
 end
 load_favs()
+
+-- File access for optional modules, with the same checks the settings get.
+local storage = { read = function(path)
+	local saved = read_saved(path)
+	local ok, value = pcall(desanitize, saved or {})
+	return saved and ok and value or nil
+end }
+function storage.encode(value)
+	local ok, text = pcall(function() return HttpService:JSONEncode(sanitize(value)) end)
+	return ok and text or nil
+end
+function storage.decode(text)
+	local ok, value = pcall(function() return desanitize(HttpService:JSONDecode(text)) end)
+	return ok and value or nil
+end
+function storage.write(path, value)
+	local text = type(writefile) == "function" and storage.encode(value)
+	return text and pcall(writefile, path, text) or false
+end
 
 local save_pending = false
 local function save_settings()
@@ -719,6 +735,8 @@ context = {
 	is_mobile = is_mobile,
 	SUB_DIR = SUB_DIR,
 	reset_config = reset_config,
+	reset_shape = reset_shape,
+	storage = storage,
 	ANIM = ANIM,
 }
 
@@ -892,6 +910,14 @@ local success, err = pcall(function()
 	context.controls = controls_builder(context)
 	if x6.torn_down then return end
 	context.custom_shapes = custom_shapes.create(context)
+
+	-- Optional: without it the panel simply has no Saved Setups section.
+	local setups = load_module("Setups.lua")
+	if x6.torn_down then return end
+	if type(setups) == "table" and setups.create then
+		local ok, result = pcall(setups.create, context)
+		if ok then context.setups = result else warn("Project Gravity: saved setups are unavailable: " .. tostring(result)) end
+	end
 
 	x4.f3()
 	x8.i()

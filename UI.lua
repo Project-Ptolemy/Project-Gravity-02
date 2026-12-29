@@ -2611,6 +2611,10 @@ return function(context)
 					save_settings()
 				end, "The heaviest option.")
 			end
+			if context.setups and not x1.SimpleMode then
+				eh(gsc, "Saved Setups")
+				context.setups.build(gsc, UI_elements, false)
+			end
 			eh(gsc, "Interface")
 			et(gsc, "Simplified Interface", x1.SimpleMode, function(v)
 				x1.SimpleMode = v
@@ -2703,6 +2707,15 @@ return function(context)
 						end
 					end
 				end
+			end
+
+			local shape_now = get_shape(x1.k6)
+			if context.reset_shape and not x1.SimpleMode and shape_now and shape_now.Controls and #shape_now.Controls > 0 then
+				eb(sc, "Reset This Shape", function()
+					context.reset_shape(x1.k6)
+					save_settings()
+					f1()
+				end)
 			end
 
 			local reset_btn = Instance.new("TextButton", sc)
@@ -3228,10 +3241,19 @@ return function(context)
 			toggle_window(tut_container, false)
 		end)
 
-		local tut_text = Instance.new("TextLabel", tut_container)
+		local tut_scroll = Instance.new("ScrollingFrame", tut_container)
+		tut_scroll.BackgroundTransparency = 1
+		tut_scroll.BorderSizePixel = 0
+		tut_scroll.Position = UDim2.new(0, 20, 0, 46)
+		tut_scroll.Size = UDim2.new(1, -20, 1, -60)
+		tut_scroll.ScrollBarThickness = 3
+		tut_scroll.ScrollBarImageColor3 = Color3.fromRGB(70, 70, 78)
+		tut_scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		tut_scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+		local tut_text = Instance.new("TextLabel", tut_scroll)
 		tut_text.BackgroundTransparency = 1
-		tut_text.Position = UDim2.new(0, 20, 0, 50)
-		tut_text.Size = UDim2.new(1, -40, 1, -70)
+		tut_text.Size = UDim2.new(1, -20, 0, 0)
+		tut_text.AutomaticSize = Enum.AutomaticSize.Y
 		tut_text.Text = ""
 		tut_text.TextColor3 = Color3.fromRGB(200, 200, 205)
 		tut_text.Font = Enum.Font.GothamMedium
@@ -3249,7 +3271,7 @@ return function(context)
 			if type(k) == "string" and k ~= "" then
 				return "'" .. k .. "'"
 			end
-			return "(unbound -- set it in Keybinds)"
+			return "(no key set)"
 		end
 
 		local function refresh_tutorial()
@@ -3266,6 +3288,7 @@ return function(context)
 				"• Part Control: click a held part to select it (selecting alone changes nothing), drag it "
 					.. "to place it, then pick Pin, Manual or Assign Shape. The box colour is the mode.",
 				"• Sculptor: choose it as the shape to arrange parts by hand with box-select and drag.",
+				"• Saved Setups: keep a shape with its settings under a name, or copy it as a code for someone else.",
 				"• Advanced holds the global physics limits, the FPS cap and the performance "
 					.. "switches.",
 			}, "\n\n")
