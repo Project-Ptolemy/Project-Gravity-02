@@ -61,8 +61,15 @@ for _, touch in ipairs({ false, true }) do
 	check(x6.pc_active, on .. "Part Control arms selection")
 	press("Minimise")
 	check(not x6.pc_active, on .. "collapsing disarms it")
+	local main = fixture.find("Main")
+	for _, child in ipairs(main:GetChildren()) do
+		if child.Name == "Navigation" or child.Name == "Content" then
+			check(not child.Visible, on .. child.Name .. " is hidden behind the title bar")
+		end
+	end
 	press("Minimise")
 	check(x6.pc_active, on .. "and opening arms it again")
+	check(fixture.find("Navigation").Visible and fixture.find("Content").Visible, on .. "and brings the pages back")
 	press("Mode_shape")
 	check(x1.PartCtlMode == "shape", on .. "an override is chosen by pressing it")
 	press("Mode_normal")

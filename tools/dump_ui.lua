@@ -90,6 +90,9 @@ for _, dir in ipairs({ "", "mobilever/" }) do
 		end
 	end
 	x5.show("shapes")
+	fixture.find("Minimise").MouseButton1Click:Fire()
+	shot("minimised")
+	fixture.find("Minimise").MouseButton1Click:Fire()
 	fixture.find("CustomShapeEntry").MouseButton1Click:Fire()
 	shot("custom shape")
 	trees[#trees + 1] = json(dir == "" and "desktop" or "mobile") .. ":{" .. table.concat(views, ",") .. "}"

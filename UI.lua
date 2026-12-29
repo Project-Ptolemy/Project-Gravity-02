@@ -1448,14 +1448,18 @@ return function(context)
 		minb.MouseButton1Click:Connect(function()
 			collapsed = not collapsed
 			minb.Text = collapsed and "+" or "–"
-			if not collapsed then
-				-- The bar can have been dragged anywhere, so bring the window back on screen.
-				local room, scale = sg.AbsoluteSize, wanted_scale(m)
-				local x, y = m.AbsolutePosition.X - sg.AbsolutePosition.X, m.AbsolutePosition.Y - sg.AbsolutePosition.Y
-				m.Position = UDim2.new(0, math.max(6, math.min(x, room.X - W * scale - 6)), 0, math.max(6, math.min(y, room.Y - H * scale - 6)))
-			end
+			-- Rows pinned to the bottom edge would otherwise slide up over the title bar.
+			nav.Visible, content.Visible = not collapsed, not collapsed
 			arm_partctl()
-			v6:Create(m, A.ROLL, { Size = collapsed and UDim2.new(0, BAR_W, 0, HEAD) or UDim2.new(0, W, 0, H) }):Play()
+			-- The right edge stays put, so the button is still under the pointer. The bar
+			-- can have been dragged anywhere, so the window is also kept on screen.
+			local room, scale, at, origin = sg.AbsoluteSize, wanted_scale(m), m.AbsolutePosition, sg.AbsolutePosition
+			local w, h = collapsed and BAR_W or W, collapsed and HEAD or H
+			local x, y = at.X - origin.X + m.AbsoluteSize.X - w * scale, at.Y - origin.Y
+			v6:Create(m, A.ROLL, {
+				Size = UDim2.new(0, w, 0, h),
+				Position = UDim2.new(0, math.max(6, math.min(x, room.X - w * scale - 6)), 0, math.max(6, math.min(y, room.Y - h * scale - 6))),
+			}):Play()
 		end)
 		closeb.MouseButton1Click:Connect(function()
 			if context.destroy then
